@@ -1,6 +1,6 @@
 # 開発者向け情報（msa-calc）
 
-利用者向けの説明は [README.md](README.md) にあります。
+利用者向けの説明は [README.md](../README.md) にあります。
 
 ## ファイル構成
 
@@ -21,6 +21,7 @@ docs/screenshots/      README 用のスクリーンショット（tools/screensh
 tools/build.py         解説を index.html に埋め込む
 tests/                 テスト（下記）
 .github/workflows/     push 時の自動テスト
+docs/development.md    この文書
 ```
 
 ## 更新して公開するとき
@@ -68,7 +69,7 @@ python tools/screenshots.py [FONT_DIR]
 
 ## コードの根拠（規格・資料）
 
-コードの各所が依っている規格・表・資料。`` の中はその根拠を使う宣言。
+コードの各所が依っている規格・表・資料です。`` の中は、その根拠を使っている宣言です。
 
 ### `js/importer.js`
 
@@ -101,7 +102,7 @@ python tools/screenshots.py [FONT_DIR]
 
 ## テストの期待値の計算
 
-テストの期待値の計算と根拠。`` の中はその期待値を使うテストのコード。
+テストの期待値の計算と根拠です。`` の中は、その期待値を使っているテストのコードです。
 
 ### `tests/published.js`
 
