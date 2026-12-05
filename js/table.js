@@ -1,14 +1,3 @@
-// 入力用の表（キー操作・Excel からの複数セル貼り付け）
-// MsaTable.create(container, opts)
-//   opts.rows() / opts.cols()        行数・列数
-//   opts.get(r, c) / opts.set(r, c, v)  セルの値（文字列）
-//   opts.rowHead(r) / opts.colHead(c)   見出し（HTML）
-//   opts.rowClass(r) / opts.colClass(c) 区切り線などのクラス
-//   opts.kind                         'num'（数値）か 'text'（判定など）
-//   opts.onPaste(block, r, c)         複数セルの貼り付け。true を返すと既定の処理（その位置から埋める）をしない
-//   opts.grow(rows, cols)             貼り付けが表からはみ出すとき、必要な行数・列数を受け取って表を広げる
-//   opts.autoRows                     最終行に入力したら行を足す（1 列の測定値など）
-//   opts.onChange()                   値が変わったとき
 (function (root) {
   'use strict';
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -19,7 +8,6 @@
     const s = String(v).trim().replace(/,/g, '').replace(/[０-９．－＋]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0)).replace(/−/g, '-');
     return NUM_RE.test(s) ? Number(s) : null;
   }
-  // クリップボードの文字列（タブ区切り）を 2 次元配列にする。末尾の空行は除く
   function parseClip(text) {
     const lines = text.replace(/\r\n?/g, '\n').split('\n');
     while (lines.length && lines[lines.length - 1] === '') lines.pop();
@@ -70,7 +58,7 @@
       const el = e.target; if (!el.dataset.r) return;
       const text = (e.clipboardData || window.clipboardData).getData('text');
       const block = parseClip(text);
-      if (block.length <= 1 && (block[0] || []).length <= 1) return; // 1 セルは通常の貼り付け
+      if (block.length <= 1 && (block[0] || []).length <= 1) return;
       e.preventDefault();
       const r0 = +el.dataset.r, c0 = +el.dataset.c;
       if (opts.onPaste && opts.onPaste(block, r0, c0)) return;

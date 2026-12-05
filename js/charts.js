@@ -1,10 +1,8 @@
-// SVG グラフ（外部ライブラリなし）。色は CSS 変数で指定し、画像保存時に実際の色へ置き換える
 (function (root) {
   'use strict';
   const W = 640, H = 360, M = { l: 62, r: 18, t: 34, b: 46 };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-  // 見やすい目盛り（1, 2, 5 × 10^k 刻み）
   function ticks(lo, hi, count = 6) {
     if (!(hi > lo)) { const d = Math.abs(lo) * 0.1 || 1; lo -= d; hi += d; }
     const raw = (hi - lo) / count, mag = 10 ** Math.floor(Math.log10(raw));
@@ -13,17 +11,12 @@
     for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + step * 1e-9; v += step) t.push(Math.abs(v) < step * 1e-9 ? 0 : v);
     return { t, step };
   }
-  // 目盛りの刻みに合わせた桁数で表示
   function fmtTick(v, step) {
-    // 刻み幅を表すのに必要な小数桁（0.25 なら 2 桁）
     let d = 0;
     while (d < 10 && Math.abs(Math.round(step * 10 ** d) - step * 10 ** d) > 1e-6 * 10 ** d) d++;
     return v.toFixed(d);
   }
 
-  // 汎用の平面グラフ
-  // opt: { title, xLabel, yLabel, x: [lo, hi], y: [lo, hi], yZero, layers: [...], legend: true }
-  // layer: { type: 'bars'|'line'|'points'|'vline'|'hline'|'area', color, dash, label, data, x, y, text, width, r, colors }
   function plot(opt) {
     let xs = [], ys = [];
     for (const L of opt.layers) {
@@ -44,7 +37,6 @@
     let s = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="var(--f-ui)" role="img" aria-label="${esc(opt.title || '')}">`;
     s += `<rect width="${W}" height="${H}" fill="var(--surface)"/>`;
     if (opt.title) s += `<text x="${M.l}" y="20" font-size="14" font-weight="700" fill="var(--ink)">${esc(opt.title)}</text>`;
-    // 格子
     for (const v of ty.t) if (v >= y0 && v <= y1) s += `<line x1="${M.l}" x2="${W - M.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${M.l - 6}" y="${Y(v) + 4}" font-size="11" text-anchor="end" fill="var(--muted)" font-family="var(--f-num)">${fmtTick(v, ty.step)}</text>`;
     for (const v of tx.t) if (v >= x0 && v <= x1) s += `<line x1="${X(v)}" x2="${X(v)}" y1="${M.t}" y2="${H - M.b}" stroke="var(--grid)"/><text x="${X(v)}" y="${H - M.b + 16}" font-size="11" text-anchor="middle" fill="var(--muted)" font-family="var(--f-num)">${fmtTick(v, tx.step)}</text>`;
     s += `<rect x="${M.l}" y="${M.t}" width="${W - M.l - M.r}" height="${H - M.t - M.b}" fill="none" stroke="var(--line)"/>`;
@@ -73,7 +65,6 @@
       }
     }
     s += '</g>';
-    // 縦線のラベル：左から順に、前のラベルと重ならない段に置く。右端に近いものは線の左側に書く
     const rowsEnd = [];
     for (const v of vlabels.sort((a, b) => a.x - b.x)) {
       const w = v.text.length * 7 + 8, right = v.x + w > W - M.r;
@@ -83,7 +74,6 @@
       rowsEnd[row] = x0 + w;
       s += `<text x="${right ? v.x - 4 : v.x + 4}" y="${M.t + 13 + row * 14}" font-size="11" text-anchor="${right ? 'end' : 'start'}" fill="${v.col}" paint-order="stroke" stroke="var(--surface)" stroke-width="3">${esc(v.text)}</text>`;
     }
-    // 凡例：入るならタイトルの行の右側に横並びで（グラフ内の線やラベルと重ならない）。入らなければ右上に枠つきで
     const textW = t => [...t].reduce((a, ch) => a + (ch.charCodeAt(0) > 255 ? 11.5 : 6.5), 0);
     if (opt.legend !== false && legend.length) {
       const items0 = legend.map(([t, c, ty, dash]) => ({ t, c, ty, dash, w: 24 + textW(t) + 12 }));
@@ -110,15 +100,12 @@
     return resolveVars(s + '</svg>');
   }
 
-  // CSS 変数を今のテーマの実際の色に置き換える（SVG の属性では var() が効かないブラウザがあるため）
   function resolveVars(s) {
     if (typeof document === 'undefined') return s;
     const css = getComputedStyle(document.documentElement);
-    // フォント名の二重引用符は属性値を壊すので一重引用符にする
     return s.replace(/var\((--[\w-]+)\)/g, (m, v) => (css.getPropertyValue(v).trim() || '#000').replace(/"/g, "'"));
   }
 
-  // SVG を PNG にして保存する（CSS 変数を今の色に置き換える）
   function svgToPng(svgEl, filename, scale = 2) {
     let src = new XMLSerializer().serializeToString(svgEl);
     if (!/xmlns=/.test(src)) src = src.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');

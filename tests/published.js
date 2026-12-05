@@ -1,15 +1,9 @@
-// 第三者が公開している認証値との照合テスト（node tests/published.js）。不一致が1件でもあれば終了コード 1
-// tests/test.js が「別の方法で自分で計算した参照値」との照合なのに対し、ここでは答えが公開されているものだけを使う。
-// 使うのは NIST StRD（Statistical Reference Datasets）。米国政府の著作物で米国では著作権の対象外（17 U.S.C. §105）。
-// 統計ソフトの計算精度を確かめるために作られたデータと、その認証値（15 桁）が公開されている。
-// データファイルは tests/published/ に原本のまま置いている
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const M = require('../js/msa.js');
 
 let n = 0; const fails = [];
-// 一致桁数（LRE: log relative error）。NIST StRD の評価に使う指標で、15 前後なら倍精度の限界まで一致
 const lre = (got, exp) => {
   if (got === exp) return Infinity;
   return exp === 0 ? -Math.log10(Math.abs(got)) : -Math.log10(Math.abs(got - exp) / Math.abs(exp));
@@ -28,16 +22,7 @@ function read(file) {
 }
 const fmt = d => d === Infinity ? '完全一致' : d.toFixed(1);
 
-// ---- ゲージR&R（ANOVA 法）：NIST StRD の分散分析データ 11 組 ----
-// StRD の分散分析は一元配置（処理 × 繰り返し）。これを「部品 × 回」とみなし、同じ値を測定者 2 人分として入れると、
-// 二元配置の平方和は測定者・交互作用が 0 になり、部品と繰り返しの平方和がちょうど一元配置の 2 倍になる。
-// 繰り返しの平均平方は一元配置の群内平均平方と同じになるので、EV（繰り返し性）= 認証値の残差標準偏差になる。
-// （交互作用はプールせずに残す設定で計算する。プールすると自由度が変わり、この対応が崩れる）
-// 必要桁数は NIST の難易度と、入力の値を倍精度で読んだ時点で失われる桁を踏まえて決めた。
-// SmLs07〜09 は 1000000000000.4 のように 13 桁が共通で、読み込んだ時点の丸め誤差だけで一致桁が約 4.3 桁に限られる
-// （読み込んだ値を有理数で厳密に計算して確かめた上限）
 const ANOVA = [
-  // [ファイル, 難易度, 必要桁]
   ['SiRstv.dat', 'lower', 12],
   ['SmLs01.dat', 'lower', 12],
   ['SmLs02.dat', 'lower', 12],
@@ -59,7 +44,7 @@ for (const [file, level, min] of ANOVA) {
   for (const [t, v] of rows) { if (!groups.has(t)) groups.set(t, []); groups.get(t).push(v); }
   const parts = [...groups.keys()].sort((a, b) => a - b).map(k => groups.get(k));
   const r = parts[0].length;
-  const op = Array.from({ length: r }, (_, t) => parts.map(p => p[t]));   // [回][部品]
+  const op = Array.from({ length: r }, (_, t) => parts.map(p => p[t]));
   const a = M.grrAnova([op, op.map(row => row.slice())], { keepInteraction: true });
   const ss = Object.fromEntries(a.table.map(row => [row.source, row]));
   const name = file.replace('.dat', '');
@@ -72,9 +57,6 @@ for (const [file, level, min] of ANOVA) {
   anovaReport.push({ name, level, N: rows.length, ssb: dSSB, ssw: dSSW, ev: dEV });
 }
 
-// ---- 直線性：NIST StRD の線形回帰データ Norris ----
-// 直線性は「偏り（測定値 − 基準値）」を基準値に回帰する。Norris の x を基準値、y を測定値とすると、
-// 偏りの回帰の傾き = 認証値の傾き − 1、切片 = 認証値の切片、残差標準偏差 = 認証値の残差標準偏差 になる
 let linReport;
 {
   const { txt, rows } = read('Norris.dat');
@@ -88,9 +70,6 @@ let linReport;
   };
 }
 
-// ---- 偏り：NIST StRD の一変量データ ----
-// 偏りの計算に使う平均と繰り返しの標準偏差 σr を、認証値（平均・標準偏差）と照合する。
-// 基準値は認証値の平均にそろえ、偏りが 0（t = 0）になることも確かめる
 const BIAS = [['PiDigits.dat', 13, 13], ['Mavro.dat', 13, 12], ['Michelso.dat', 13, 12], ['NumAcc1.dat', 13, 13],
   ['NumAcc2.dat', 13, 13], ['NumAcc3.dat', 13, 9], ['NumAcc4.dat', 13, 8]];
 const biasReport = [];
@@ -103,7 +82,6 @@ for (const [file, minMean, minSd] of BIAS) {
   biasReport.push({ name, n: x.length, mean: digits(`${name} 平均`, b.mean, mean, minMean), sd: digits(`${name} σr`, b.sigmaR, sd, minSd) });
 }
 
-// ---- 結果 ----
 console.log('ゲージR&R（ANOVA）と NIST StRD 分散分析データ（一致桁数。15 前後が倍精度の限界）');
 for (const r of anovaReport) console.log(`  ${r.name.padEnd(8)} N=${String(r.N).padStart(5)} 難易度 ${r.level.padEnd(7)} 処理間 SS ${fmt(r.ssb)}  処理内 SS ${fmt(r.ssw)}  EV ${fmt(r.ev)}`);
 console.log(`直線性と Norris: 傾き ${fmt(linReport.slope)}  切片 ${fmt(linReport.intercept)}  残差標準偏差 ${fmt(linReport.s)}`);

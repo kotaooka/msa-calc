@@ -1,22 +1,15 @@
-// Excel（.xlsx）の読み書きと CSV の読み込み（ブラウザ・Node 共通、外部ライブラリなし）
-//   読み込み：ZIP を展開し（ブラウザは DecompressionStream）、ワークシートの XML からセルの値を取り出す
-//   書き出し：無圧縮の ZIP で最小構成の .xlsx を作る
-//   旧形式の .xls（バイナリ）には対応しない
 (function (root) {
   'use strict';
 
-  // ---------- ZIP ----------
   const u16 = (b, o) => b[o] | (b[o + 1] << 8);
   const u32 = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
 
-  // ブラウザ標準の deflate-raw 展開
   async function inflateRawBrowser(data) {
     const ds = new DecompressionStream('deflate-raw');
     const stream = new Blob([data]).stream().pipeThrough(ds);
     return new Uint8Array(await new Response(stream).arrayBuffer());
   }
 
-  // ZIP のファイル一覧を読む。戻り値 { 名前: async () => Uint8Array }
   function unzip(buf, inflateRaw) {
     const b = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
     let eocd = -1;
@@ -45,11 +38,9 @@
     return files;
   }
 
-  // CRC-32（書き出し用）
   const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
   function crc32(d) { let c = 0xffffffff; for (let i = 0; i < d.length; i++) c = CRC[(c ^ d[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
 
-  // 無圧縮 ZIP を作る。entries: [{ name, data: Uint8Array }]
   function zipStore(entries) {
     const enc = new TextEncoder();
     const parts = [], central = [];
@@ -77,31 +68,24 @@
     return out;
   }
 
-  // ---------- XML ----------
   function unescapeXml(s) {
     return s.replace(/&(#x[0-9a-fA-F]+|#\d+|amp|lt|gt|quot|apos);/g, (m, e) =>
       e[0] === '#' ? String.fromCodePoint(e[1] === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)) :
         ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" })[e])
-      // OOXML の _xHHHH_ エスケープ
       .replace(/_x([0-9a-fA-F]{4})_/g, (m, h) => String.fromCharCode(parseInt(h, 16)));
   }
   const escapeXml = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
-    // XML 1.0 で使えない制御文字を除く
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
   const attr = (s, name) => { const m = s.match(new RegExp(`(?:^|\\s)${name}="([^"]*)"`)); return m ? unescapeXml(m[1]) : null; };
-  // 文字列要素のテキスト。ふりがな（rPh）は除く
   function richText(xml) {
     const body = xml.replace(/<rPh\b[\s\S]*?<\/rPh>/g, '');
     let s = '';
     for (const m of body.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)) s += unescapeXml(m[1]);
     return s;
   }
-  // 列文字 → 0 始まりの番号、番号 → 列文字
   function colIndex(letters) { let n = 0; for (const ch of letters) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; }
   function colName(i) { let s = ''; i += 1; while (i > 0) { const r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = Math.floor((i - 1) / 26); } return s; }
 
-  // ---------- 読み込み ----------
-  // 戻り値: { sheets: [{ name, cells: [[行, 列, 値]] }] }。値は数値か文字列。行・列は 0 始まり
   async function readXlsx(buf, inflateRaw) {
     const files = unzip(buf, inflateRaw || inflateRawBrowser);
     const dec = new TextDecoder('utf-8');
@@ -155,8 +139,6 @@
     return cells;
   }
 
-  // ---------- CSV ----------
-  // RFC 4180 形式（引用符・改行を含むセルに対応）。区切りはカンマかタブを自動判定
   function readCsv(text) {
     text = text.replace(/^﻿/, '');
     const firstLine = text.split(/\r?\n/, 1)[0];
@@ -181,8 +163,6 @@
     return { sheets: [{ name: 'CSV', cells }] };
   }
 
-  // ---------- 書き出し ----------
-  // sheets: [{ name, rows: [[値, ...], ...] }]。値は数値・文字列・null。戻り値 Uint8Array（.xlsx）
   function writeXlsx(sheets) {
     const enc = new TextEncoder();
     const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
@@ -199,7 +179,6 @@
       '</Types>');
     add('_rels/.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
       '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
-    // シート名に使えない文字を置き換え、31 文字に切る
     const sheetName = (s, i) => (String(s || `Sheet${i + 1}`).replace(/[\\/?*[\]:]/g, '_').slice(0, 31)) || `Sheet${i + 1}`;
     add('xl/workbook.xml', `<workbook xmlns="${NS}" xmlns:r="${RNS}"><sheets>` +
       sheets.map((s, i) => `<sheet name="${escapeXml(sheetName(s.name, i))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('') + '</sheets></workbook>');
@@ -213,7 +192,6 @@
       '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>' +
       '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>');
     sheets.forEach((s, i) => {
-      // 1 行目（見出し）は太字
       const rows = s.rows.map((row, r) => `<row r="${r + 1}">` + row.map((v, c) => {
         const ref = colName(c) + (r + 1), st = r === 0 ? ' s="1"' : '';
         if (v == null || v === '' || (typeof v === 'number' && !isFinite(v))) return '';

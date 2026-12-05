@@ -1,13 +1,7 @@
-// 統計計算（ブラウザ・Node 共通、外部ライブラリなし）
-// 精度は tests/test.js で scipy / pandas の値と照合している
 (function (root) {
   'use strict';
 
-  // =========================================================================
-  // 特殊関数
-  // =========================================================================
 
-  // 対数ガンマ関数（Lanczos 近似、相対誤差 1e-15 程度）
   const LG = [676.5203681218851, -1259.1392167224028, 771.32342877765313,
     -176.61502916214059, 12.507343278686905, -0.13857109526572012,
     9.9843695780195716e-6, 1.5056327351493116e-7];
@@ -20,7 +14,6 @@
     return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
   }
 
-  // 正則化不完全ベータ関数 I_x(a, b)（連分数展開、Lentz 法）
   function betacf(a, b, x) {
     const TINY = 1e-300;
     let c = 1, d = 1 - (a + b) * x / (a + 1);
@@ -50,7 +43,6 @@
     if (x < (a + 1) / (a + b + 2)) return Math.exp(lbt) * betacf(a, b, x) / a;
     return 1 - Math.exp(lbt) * betacf(b, a, 1 - x) / b;
   }
-  // 上側 1 - I_x(a, b) を桁落ちなしで求める
   function ibetaUpper(x, a, b) {
     if (x <= 0) return 1;
     if (x >= 1) return 0;
@@ -59,7 +51,6 @@
     return Math.exp(lbt) * betacf(b, a, 1 - x) / b;
   }
 
-  // 正則化不完全ガンマ関数 P(a, x)・Q(a, x)
   function gammaP(a, x) {
     if (x <= 0) return 0;
     if (x < a + 1) {
@@ -90,9 +81,7 @@
     return Math.exp(-x + a * Math.log(x) - lgamma(a)) * h;
   }
 
-  // 単調増加関数 f の f(x) = q となる x を区間 [lo, hi] の二分法で求める
   function invert(f, q, lo, hi) {
-    // 上限が足りなければ広げる
     for (let i = 0; i < 200 && f(hi) < q; i++) { lo = hi; hi *= 2; }
     for (let i = 0; i < 300; i++) {
       const mid = (lo + hi) / 2;
@@ -102,11 +91,7 @@
     return (lo + hi) / 2;
   }
 
-  // =========================================================================
-  // 分布
-  // =========================================================================
 
-  // 正規分布：相補誤差関数（W. J. Cody の有理近似、相対誤差 1e-16 程度）
   function erfc(x) {
     const z = Math.abs(x);
     let r;
@@ -142,7 +127,6 @@
   const normCdf = (x, mu = 0, sd = 1) => 0.5 * erfc(-(x - mu) / (sd * Math.SQRT2));
   const normSf = (x, mu = 0, sd = 1) => 0.5 * erfc((x - mu) / (sd * Math.SQRT2));
   const normPdf = (x, mu = 0, sd = 1) => Math.exp(-0.5 * ((x - mu) / sd) ** 2) / (sd * Math.sqrt(2 * Math.PI));
-  // 正規分布の分位点（Wichura AS241 PPND16、相対誤差 1e-16 程度）
   function normPpf(p) {
     if (p <= 0) return -Infinity;
     if (p >= 1) return Infinity;
@@ -167,11 +151,9 @@
     return q < 0 ? -v : v;
   }
 
-  // カイ二乗分布
   const chi2Cdf = (x, k) => gammaP(k / 2, x / 2);
   const chi2Ppf = (p, k) => invert(x => chi2Cdf(x, k), p, 0, Math.max(1, k * 2));
 
-  // t 分布（自由度は非整数も可。Welch の検定で使う）
   function tCdf(t, df) {
     const x = df / (df + t * t);
     const tail = 0.5 * ibeta(x, df / 2, 0.5);
@@ -187,7 +169,6 @@
     return invert(t => tCdf(t, df), p, 0, 10);
   }
 
-  // F 分布
   const fCdf = (f, d1, d2) => f <= 0 ? 0 : ibeta(d1 * f / (d1 * f + d2), d1 / 2, d2 / 2);
   const fSf = (f, d1, d2) => f <= 0 ? 1 : ibetaUpper(d1 * f / (d1 * f + d2), d1 / 2, d2 / 2);
   function fPdf(f, d1, d2) {
@@ -197,9 +178,6 @@
   }
   const fPpf = (p, d1, d2) => invert(f => fCdf(f, d1, d2), p, 0, 10);
 
-  // =========================================================================
-  // 記述統計
-  // =========================================================================
   const sum = a => { let s = 0; for (const v of a) s += v; return s; };
   const mean = a => sum(a) / a.length;
   function variance(a, ddof = 1) {
@@ -208,7 +186,6 @@
     return s / (a.length - ddof);
   }
   const sd = (a, ddof = 1) => Math.sqrt(variance(a, ddof));
-  // 歪度・尖度（pandas の skew() / kurt() と同じ不偏推定。尖度は正規分布で 0）
   function skewness(a) {
     const n = a.length; if (n < 3) return NaN;
     const m = mean(a); let m2 = 0, m3 = 0;
@@ -227,16 +204,13 @@
     return (n - 1) / ((n - 2) * (n - 3)) * ((n + 1) * g2 + 6);
   }
 
-  // =========================================================================
-  // Shapiro-Wilk 検定（Royston 1995, AS R94。scipy.stats.shapiro と同じアルゴリズム）
-  // =========================================================================
   const poly = (c, x) => { let r = c[c.length - 1]; for (let i = c.length - 2; i >= 0; i--) r = r * x + c[i]; return r; };
   function shapiro(data) {
     const x = [...data].sort((p, q) => p - q);
     const n = x.length;
     if (n < 3) return { W: NaN, p: NaN };
     const nn2 = Math.floor(n / 2);
-    const a = new Array(nn2 + 1).fill(0); // 1 始まりで使う
+    const a = new Array(nn2 + 1).fill(0);
     if (n === 3) {
       a[1] = Math.SQRT1_2;
     } else {
@@ -262,7 +236,6 @@
     }
     const range = x[n - 1] - x[0];
     if (range < 1e-19) return { W: NaN, p: NaN };
-    // W = (Σ a_i (x_(n+1-i) - x_(i)))^2 / Σ(x - x̄)^2
     let num = 0;
     for (let i = 1; i <= nn2; i++) num += a[i] * (x[n - i] - x[i - 1]);
     const xm = mean(x); let ssq = 0;
@@ -291,10 +264,6 @@
     return { W, p };
   }
 
-  // =========================================================================
-  // 2群の検定・相関
-  // =========================================================================
-  // F 検定（大きい分散を分子、両側 p = 2 × 上側確率）
   function fTest(a, b) {
     const v1 = variance(a), v2 = variance(b);
     if (!(v1 > 0 && v2 > 0)) return null;
@@ -303,7 +272,6 @@
     const dfn = (big ? a.length : b.length) - 1, dfd = (big ? b.length : a.length) - 1;
     return { F, dfn, dfd, p: Math.min(1, 2 * fSf(F, dfn, dfd)) };
   }
-  // t 検定。kind: 'paired' | 'pooled'（等分散） | 'welch'（不等分散）
   function tTest(a, b, kind) {
     let t, df;
     if (kind === 'paired') {
@@ -323,7 +291,6 @@
     }
     return { t, df, p: Math.min(1, 2 * tSf(Math.abs(t), df)) };
   }
-  // 相関係数と回帰直線（最小二乗）
   function correlation(a, b) {
     const ma = mean(a), mb = mean(b);
     let sxy = 0, sxx = 0, syy = 0;
@@ -333,13 +300,6 @@
     return { r, r2: r * r, slope, intercept: mb - slope * ma };
   }
 
-  // =========================================================================
-  // 工程能力指数（AIAG SPC マニュアルの定義）
-  //   Cp / Cpk : 群内変動 σ_within（サブグループ n ≥ 2: R̄/d2、n = 1: MR̄/d2）
-  //   Pp / Ppk : 全データの標準偏差 s
-  //   片側規格では Cp・Pp は計算せず、Cpk・Ppk に CPU/CPL（PPU/PPL）を入れる
-  // =========================================================================
-  // 管理図係数（AIAG / ASTM E2587）。n: [A2, A3, D3, D4, B3, B4, c4, d2]
   const FACTORS = {
     2: [1.880, 2.659, 0.000, 3.267, 0.000, 3.267, 0.7979, 1.128],
     3: [1.023, 1.954, 0.000, 2.574, 0.000, 2.568, 0.8862, 1.693],
@@ -354,16 +314,11 @@
   const factor = (n, name) => FACTORS[n]['A2 A3 D3 D4 B3 B4 c4 d2'.split(' ').indexOf(name)];
   const RECOMMENDED_SUBGROUPS = 25;
 
-  // ---- サブグループ ----
-  // 連続する m 個ずつに区切る（端数は捨てる）
   function consecutiveGroups(x, m) {
     const k = Math.floor(x.length / m), groups = [];
     for (let g = 0; g < k; g++) groups.push(x.slice(g * m, (g + 1) * m));
     return { groups, left: x.length - k * m };
   }
-  // サブグループから群内変動を推定する。サイズが揃っていれば R̄/d2、
-  // 揃っていなければ各サブグループの R/d2(n) の平均（それぞれ σ の不偏推定なので平均も不偏）
-  // 係数表のある 2〜10 個のサブグループだけを使う
   function sigmaFromGroups(groups) {
     const use = groups.filter(g => FACTORS[g.length]);
     const excluded = groups.length - use.length;
@@ -392,13 +347,11 @@
     if (usl != null && lsl != null) return [(usl - lsl) / (6 * sigma), Math.min(up, lo), up, lo];
     return [null, up != null ? up : lo, up, lo];
   }
-  // Cp・Pp の信頼区間（カイ二乗、自由度 n-1）
   function cpCI(c, n, alpha = 0.05) {
     if (n < 2 || c == null) return [null, null];
     const df = n - 1;
     return [c * Math.sqrt(chi2Ppf(alpha / 2, df) / df), c * Math.sqrt(chi2Ppf(1 - alpha / 2, df) / df)];
   }
-  // Cpk・Ppk の信頼区間（Bissell 1990 の近似）
   function cpkCI(c, n, alpha = 0.05) {
     if (n < 2 || c == null || c === 0) return [null, null];
     const z = normPpf(1 - alpha / 2);
@@ -406,32 +359,26 @@
     const a = c * (1 - z * se), b = c * (1 + z * se);
     return [Math.min(a, b), Math.max(a, b)];
   }
-  // 必要なデータ数の目安：Ppk の推定値が c のとき、信頼区間（両側 1−alpha、Bissell の近似）の下限が
-  // target 以上になる最小の n。c が target 以下なら、データを増やしても届かないので null
   function requiredN(c, target, alpha = 0.05, nMax = 1e6) {
     if (!(c > target) || !(c > 0)) return null;
     const lower = n => cpkCI(c, n, alpha)[0];
     if (lower(2) >= target) return 2;
-    // 下限は n とともに単調に増えるので二分法で探す
     let lo = 2, hi = 4;
     while (lower(hi) < target) { lo = hi; hi *= 2; if (hi > nMax) return null; }
     while (hi - lo > 1) { const mid = Math.floor((lo + hi) / 2); if (lower(mid) >= target) hi = mid; else lo = mid; }
     return hi;
   }
-  // 規格外れの割合（ppm）。正規分布を仮定した推定値
   function expectedPpm(mu, sigma, usl, lsl) {
     if (!(sigma > 0)) return null;
     const upper = usl != null ? normSf((usl - mu) / sigma) * 1e6 : null;
     const lower = lsl != null ? normCdf((lsl - mu) / sigma) * 1e6 : null;
     return { upper, lower, total: (upper || 0) + (lower || 0) };
   }
-  // 実際に規格を外れた個数と ppm
   function observedOut(x, usl, lsl) {
     const upper = usl != null ? x.filter(v => v > usl).length : null;
     const lower = lsl != null ? x.filter(v => v < lsl).length : null;
     return { upper, lower, total: (upper || 0) + (lower || 0), ppm: ((upper || 0) + (lower || 0)) / x.length * 1e6 };
   }
-  // groups を渡すとそのサブグループで群内変動を推定する（列の値でサブグループを分けるとき）。x は全データ
   function capability(x, usl, lsl, m, ddof = 1, alpha = 0.05, groups = null) {
     const n = x.length, notes = [];
     const mu = mean(x), s = sd(x, ddof);
@@ -460,9 +407,6 @@
     };
   }
 
-  // ---- 管理図 ----
-  // 戻り値の各図は { points, start, cl, ucl, lcl, sigma }。cl・ucl・lcl・sigma は点ごとの配列（サイズが揃わないとき管理限界が点ごとに変わる）
-  // sigma は打点する統計量の標準偏差（異常判定ルールの領域 A/B/C に使う）
   const fill = (n, v) => new Array(n).fill(v);
   function controlCharts(x, m, groupsIn = null) {
     if (!groupsIn && m === 1) {
@@ -483,7 +427,6 @@
     const f = name => ns.map(n => factor(n, name));
     const d2 = f('d2'), c4 = f('c4');
     const ranges = groups.map(g => Math.max(...g) - Math.min(...g)), sds = groups.map(g => sd(g));
-    // サイズが揃っていれば σR = R̄/d2、σS = s̄/c4 になり、通常の X̄-R・s 管理図と同じ管理限界になる
     const sigR = mean(ranges.map((r, i) => r / d2[i])), sigS = mean(sds.map((s, i) => s / c4[i]));
     const xbb = mean(groups.flat());
     const A2 = f('A2'), D3 = f('D3'), D4 = f('D4'), B3 = f('B3'), B4 = f('B4');
@@ -495,8 +438,6 @@
     };
   }
 
-  // 管理図の異常判定ルール（JIS Z 9020-2 / ISO 7870-2 の 8 つのルール。Nelson のルールと同じ）
-  // z = (点 − 中心線) / σ。領域 C: |z| < 1、B: 1〜2、A: 2〜3
   const RULES = {
     1: '管理限界の外（領域Aを超える）',
     2: '連続9点が中心線の片側',
@@ -507,11 +448,10 @@
     7: '連続15点が領域C（中心線 ±1σ以内）',
     8: '連続8点が領域Cの外（両側）',
   };
-  // 戻り値: [{ rule, from, to, points: [番号...] }]（番号は 0 始まり。連続して当てはまる検出は 1 件にまとめる）
   function runRules(c, rules = [1, 2, 3, 4, 5, 6, 7, 8]) {
     const p = c.points, n = p.length;
     const z = p.map((v, i) => (v - c.cl[i]) / c.sigma[i]);
-    const hits = {}; // rule -> Set(該当する点)
+    const hits = {};
     const mark = (r, from, to) => { (hits[r] = hits[r] || []).push([from, to]); };
     const want = new Set(rules);
     for (let i = 0; i < n; i++) {
@@ -527,8 +467,6 @@
     }
     const out = [];
     for (const r of Object.keys(hits).map(Number).sort((a, b) => a - b)) {
-      // 重なる検出をまとめる（ルール 1 は隣り合う点もまとめる）
-      // ends はルールが成立した点（並びの最後の点）。図ではこの点に印を付ける
       const spans = hits[r].sort((a, b) => a[0] - b[0]), merged = [];
       for (const s of spans) { const last = merged[merged.length - 1]; if (last && s[0] <= last[1] + (r === 1 ? 1 : 0)) { last[1] = Math.max(last[1], s[1]); last[2].push(s[1]); } else merged.push([s[0], s[1], [s[1]]]); }
       for (const [from, to, ends] of merged) out.push({ rule: r, text: RULES[r], from, to, ends });

@@ -1,4 +1,3 @@
-// 画面処理：入力表、各解析の計算と結果の表示、保存・印刷
 (function () {
   'use strict';
   const M = window.MsaCalc, X = window.CpkXlsx, C = window.CpkCharts, T = window.MsaTable, I = window.MsaImport, S = window.CpkStats;
@@ -6,12 +5,10 @@
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const num = T.toNum;
 
-  // ---------- 共通 ----------
   function toast(msg) {
     const t = $('#toast'); t.textContent = msg; t.hidden = false;
     clearTimeout(toast.h); toast.h = setTimeout(() => { t.hidden = true; }, 2800);
   }
-  // 有効数字 n 桁（指数表記にしない）
   const sig = (v, n = 4) => v == null || !Number.isFinite(v) ? '―' : (Math.abs(v) < 1e-12 ? '0' : String(Number(v.toPrecision(n))));
   const fix = (v, d = 2) => v == null || !Number.isFinite(v) ? '―' : v.toFixed(d);
   const pct = (v, d = 2) => v == null || !Number.isFinite(v) ? '―' : v.toFixed(d) + '%';
@@ -29,7 +26,6 @@
   function decodeText(buf) {
     try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { return new TextDecoder('shift_jis').decode(buf); }
   }
-  // ファイル（.xlsx・CSV）を読み、最初の空でないシートを 2 次元配列で返す
   async function readFile(file) {
     const buf = await file.arrayBuffer();
     const wb = /\.(csv|tsv|txt)$/i.test(file.name) ? X.readCsv(decodeText(buf)) : await X.readXlsx(buf);
@@ -42,7 +38,6 @@
   const letter = i => String.fromCharCode(65 + i);
   const SER = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', '#c0398b', '#8a7a00', '#2a9bb0', '#7c5a3a', '#5a6b7d', '#b05a2a'];
 
-  // ---------- 状態と保存 ----------
   const KEY = 'msa-calc-v1';
   const blankRows = (r, c) => Array.from({ length: r }, () => new Array(c).fill(''));
   function defaults() {
@@ -60,17 +55,16 @@
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (saved) for (const k of Object.keys(st)) if (saved[k] != null) st[k] = typeof st[k] === 'object' ? Object.assign(st[k], saved[k]) : saved[k];
-  } catch (e) { /* 保存できない環境・壊れた保存データは既定値で始める */ }
+  } catch (e) { }
   let saveTimer = null;
   function save(tab) {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
-      try { localStorage.setItem(KEY, JSON.stringify(st)); const el = $(`[data-saved="${tab}"]`); if (el) el.textContent = 'この端末に保存しました'; } catch (e) { /* 無視 */ }
+      try { localStorage.setItem(KEY, JSON.stringify(st)); const el = $(`[data-saved="${tab}"]`); if (el) el.textContent = 'この端末に保存しました'; } catch (e) { }
     }, 400);
   }
 
-  // ---------- グラフ ----------
-  const charts = []; // 再描画用 [{ el, render }]
+  const charts = [];
   function chartHtml(id, name) {
     return `<div class="chart" id="${id}"><button class="btn small save no-print" type="button" data-png="${id}" data-name="${esc(name)}">画像を保存</button></div>`;
   }
@@ -88,7 +82,6 @@
     const svg = document.getElementById(b.dataset.png).querySelector('svg');
     if (svg) C.svgToPng(svg, `${stamp()}_${b.dataset.name}.png`);
   });
-  // 項目ごとの棒グラフ（系列を横に並べる）
   function barChart({ title, cats, series, yLabel, hlines = [], yMax }) {
     const W = 640, H = 360, L = 58, R = 16, Tp = 34, B = 46;
     let top = Math.max(1, ...series.flatMap(s => s.values.filter(Number.isFinite)), ...hlines.map(h => h.y));
@@ -119,7 +112,6 @@
     }
     return C.resolveVars(s + '</svg>');
   }
-  // ヒストグラムの棒（Sturges）
   function histBars(x) {
     const lo = Math.min(...x), hi = Math.max(...x);
     const k = Math.max(5, Math.ceil(Math.log2(x.length) + 1));
@@ -129,14 +121,12 @@
     return bars;
   }
 
-  // ---------- 結果の部品 ----------
   const banner = (lv, big, sub) => `<div class="banner ${lv || 'none'}"><span class="big">${esc(big)}</span>${sub ? `<span class="sub">${sub}</span>` : ''}</div>`;
   const kv = items => `<dl class="kv">${items.map(([k, v, s]) => `<div><dt>${esc(k)}</dt><dd class="num">${v}${s ? ` <small>${s}</small>` : ''}</dd></div>`).join('')}</dl>`;
   function table(head, rows, opt = {}) {
     return `<div class="tbl-wrap"><table><thead><tr>${head.map((h, i) => `<th class="${i === 0 ? 'l' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => { const o = typeof c === 'object' && c !== null ? c : { v: c }; return `<td class="${i === 0 ? 'l' : 'num'} ${o.cls || ''}">${o.v}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
   const notes = list => list.length ? `<ul class="log">${list.map(([k, s]) => `<li class="${k}">${esc(s)}</li>`).join('')}</ul>` : '';
-  // %GRR のメーター（0〜10% 合格、10〜30% 条件付き、30% 超 不合格）
   function meter(v, caption) {
     const max = 50, p = x => Math.min(100, Math.max(0, x / max * 100));
     return `<div class="meter"><div class="cap">${esc(caption)}</div><div class="bar"><span style="width:${p(10)}%;background:var(--ok)"></span><span style="width:${p(30) - p(10)}%;background:var(--warn)"></span><span style="width:${100 - p(30)}%;background:var(--ng)"></span></div>`
@@ -144,11 +134,9 @@
       + `<div class="scale">${[0, 10, 20, 30, 40, 50].map(t => `<span style="left:${p(t)}%">${t}${t === 50 ? '%+' : '%'}</span>`).join('')}</div></div>`;
   }
   const tools = tab => `<div class="tools no-print"><button class="btn" type="button" data-print="${tab}">印刷・PDF</button><button class="btn" type="button" data-xlsx="${tab}">結果をExcelで保存</button></div>`;
-  const results = {}; // タブごとの最新の結果（Excel 保存用）
+  const results = {};
 
-  // ---------- テーマ ----------
   const THEMES = ['auto', 'light', 'dark'], THEME_LABEL = { auto: '表示：自動', light: '表示：ライト', dark: '表示：ダーク' };
-  // 表示テーマは QC Workbench の全ツールで共通のキーに保存する（旧キーの値は最初の1回だけ引き継ぐ）
   const THEME_KEY = 'qc-workbench-theme', OLD_THEME_KEY = 'msa-calc-theme';
   const readTheme = () => {
     try {
@@ -165,14 +153,12 @@
   }
   $('#themeBtn').addEventListener('click', () => {
     theme = THEMES[(THEMES.indexOf(theme) + 1) % 3];
-    try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* 無視 */ }
+    try { localStorage.setItem(THEME_KEY, theme); } catch (e) { }
     applyTheme(theme);
   });
-  // 別のタブや別のツールで切り替えたら、このページにも反映する
   window.addEventListener('storage', e => { if (e.key === THEME_KEY || e.key === null) { theme = readTheme(); applyTheme(theme); } });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (theme === 'auto') redrawCharts(); });
 
-  // ---------- タブ ----------
   const TAB_NAME = { grr: 'ゲージR&R', bias: '偏り', lin: '直線性', stab: '安定性', t1: 'Type-1', attr: '計数値', explain: '解説' };
   function showTab(tab) {
     if (!TAB_NAME[tab]) tab = 'grr';
@@ -183,7 +169,6 @@
   }
   $$('nav.tabs button').forEach(b => b.addEventListener('click', () => { showTab(b.dataset.tab); window.scrollTo({ top: 0 }); }));
 
-  // 入力欄と状態を結ぶ
   function bindNum(id, obj, key, onChange) {
     const el = $(id);
     el.value = obj[key] ?? '';
@@ -207,13 +192,11 @@
       e.target.value = '';
     });
   }
-  // 名前の入力欄（測定者）
   function nameInputs(box, obj, onChange) {
     box.innerHTML = '<span class="lbl">測定者の名前</span>' + obj.names.map((n, i) => `<input type="text" data-i="${i}" value="${esc(n)}" aria-label="測定者${i + 1}の名前">`).join('');
     box.oninput = e => { const i = e.target.dataset.i; if (i == null) return; obj.names[+i] = e.target.value; onChange(); };
   }
 
-  // ---------- サンプルデータ（乱数の種を固定） ----------
   function rng(seed) {
     let s = seed >>> 0;
     const u = () => { s = (s * 1664525 + 1013904223) >>> 0; return (s + 0.5) / 4294967296; };
@@ -221,7 +204,6 @@
   }
   const round = (v, d) => String(Number(v.toFixed(d)));
 
-  // ============ ゲージR&R ============
   const G = st.grr;
   function grrFixShape() {
     G.k = clampInt(G.k, 2, 10, 3); G.r = clampInt(G.r, 2, 10, 3); G.n = clampInt(G.n, 2, 50, 10);
@@ -229,7 +211,6 @@
     G.cells = resize(G.cells, G.k * G.r, () => []).map(row => resize(row, G.n, ''));
   }
   grrFixShape();
-  // 測定者・回数を変えたとき、測定者ごとの行を保ったまま並べ直す
   function grrReshape(k, r, n) {
     const old = G.cells, oR = G.r;
     const cells = [];
@@ -243,13 +224,11 @@
     colHead: c => `部品${c + 1}`,
     rowClass: r => r % G.r === 0 && r > 0 ? 'sep' : '',
     grow: (rows, cols) => {
-      // 行が増えるときは回数を増やす（測定者の人数はそのまま）
       const r = Math.min(10, Math.max(G.r, Math.ceil(rows / G.k)));
       grrReshape(G.k, r, Math.min(50, cols));
       grrSyncInputs();
     },
     onPaste: (block, r0, c0) => {
-      // 見出し（数値でない）を含む表や縦長の表は、表全体として読み取る
       const hasText = block.some(row => row.some(v => v.trim() !== '' && num(v) == null));
       if (!hasText) return false;
       try { grrApply(I.grr(block, G)); toast('表を読み取りました'); } catch (e) { toast('読み取れませんでした：' + e.message); }
@@ -342,13 +321,11 @@
     h += `<h3 class="sec">グラフ</h3><div class="charts">${chartHtml('gc1', 'GRR_内訳')}${chartHtml('gc2', 'GRR_範囲')}${chartHtml('gc3', 'GRR_平均')}${chartHtml('gc4', 'GRR_部品ごと')}${chartHtml('gc5', 'GRR_測定者ごと')}${chartHtml('gc6', 'GRR_交互作用')}</div>`;
     h += tools('grr');
     out.innerHTML = h;
-    // 内訳
     const comp = ['GRR', 'EV', 'AV'].concat(hasIA ? ['IA'] : [], ['PV']);
     const get = (name, key) => (R.rows.find(x => x.name === name) || {})[key];
     const series = [{ label: '%寄与', color: 'var(--s1)', values: comp.map(c => get(c, 'pctContrib')) }, { label: '%TV', color: 'var(--s2)', values: comp.map(c => get(c, 'pctTV')) }];
     if (R.pctTolGRR != null) series.push({ label: '%公差', color: 'var(--s3)', values: comp.map(c => get(c, 'pctTol')) });
     mount('gc1', () => barChart({ title: '変動の内訳', cats: comp, series, yLabel: '%', hlines: [{ y: 10, text: '10%', color: 'var(--ok)' }, { y: 30, text: '30%', color: 'var(--ng)' }] }));
-    // 範囲と平均の管理図（測定者ごとに区切る）
     const ar = G.method === 'avgRange' ? R : other;
     const blocks = (vals, title, lines, yLabel) => () => {
       const layers = [];
@@ -362,7 +339,6 @@
     };
     mount('gc2', blocks(ar.ranges, '範囲の管理図（測定者ごと）', [{ y: ar.rChart.ucl, color: 'var(--ng)', dash: '6 4', text: `UCL ${sig(ar.rChart.ucl)}` }, { y: ar.rChart.cl, color: 'var(--ink2)', text: `R̿ ${sig(ar.rChart.cl)}` }], '範囲'));
     mount('gc3', blocks(ar.cellMean, '平均の管理図（測定者ごと）', [{ y: ar.xChart.ucl, color: 'var(--ng)', dash: '6 4', text: 'UCL' }, { y: ar.xChart.cl, color: 'var(--ink2)', text: 'X̿' }, { y: ar.xChart.lcl, color: 'var(--ng)', dash: '6 4', text: 'LCL' }], '平均'));
-    // 部品ごとの測定値
     mount('gc4', () => {
       const layers = [];
       data.forEach((at, a) => {
@@ -372,7 +348,6 @@
       layers.push({ type: 'line', data: ar.partMean.map((v, p) => [p + 1, v]), color: 'var(--ink)', width: 1.5, label: '部品の平均' });
       return C.plot({ title: '部品ごとの測定値', xLabel: '部品', yLabel: '測定値', x: [0.5, G.n + 0.5], layers });
     });
-    // 測定者ごとの測定値
     mount('gc5', () => {
       const layers = [];
       const r = rng(7);
@@ -380,7 +355,6 @@
       layers.push({ type: 'line', data: ar.Xbar.map((v, a) => [a + 1, v]), color: 'var(--ink)', width: 2, label: '平均' });
       return C.plot({ title: '測定者ごとの測定値', xLabel: '測定者', yLabel: '測定値', x: [0.4, G.k + 0.6], layers });
     });
-    // 交互作用（部品 × 測定者の平均）
     mount('gc6', () => C.plot({
       title: '部品 × 測定者の平均（線が平行なら交互作用なし）', xLabel: '部品', yLabel: '平均', x: [0.5, G.n + 0.5],
       layers: ar.cellMean.flatMap((vs, a) => [{ type: 'line', data: vs.map((v, p) => [p + 1, v]), color: SER[a % SER.length], width: 1.8, label: G.names[a] }, { type: 'points', data: vs.map((v, p) => [p + 1, v]), color: SER[a % SER.length], r: 3 }]),
@@ -396,7 +370,6 @@
     G.tol = '6'; $('#grrTol').value = '6'; grrChangedNow();
   }
 
-  // ============ 偏り ============
   const B = st.bias;
   const listTable = (el, obj, label, onChange) => T.create(el, {
     rows: () => obj.vals.length, cols: () => 1, autoRows: true,
@@ -404,7 +377,6 @@
     rowHead: r => String(r + 1), colHead: () => label,
     grow: rows => { obj.vals = resize(obj.vals, Math.min(2000, rows), ''); },
     onPaste: (block, r0) => {
-      // 複数列の表なら数値の列を探す。1 列ならその位置から埋める
       let vals;
       if (block.some(row => row.length > 1) || block.some(row => row.some(v => v.trim() !== '' && num(v) == null))) {
         try { vals = I.column(block); } catch (e) { toast(e.message); return true; }
@@ -470,7 +442,6 @@
     biasTable.render(); biasChangedNow();
   }
 
-  // ============ 直線性 ============
   const Lr = st.lin;
   function linFix() {
     Lr.g = clampInt(Lr.g, 2, 30, 5); Lr.m = clampInt(Lr.m, 1, 100, 12);
@@ -552,7 +523,6 @@
     linApply({ refs: refs.map(String), cols: refs.map(v => Array.from({ length: 12 }, () => round(v + 0.6 - 0.11 * v + r.n() * 0.2, 2))) });
   }
 
-  // ============ 安定性 ============
   const Sb = st.stab;
   const stabTable = listTable($('#stabGrid'), Sb, '測定値（測定順）', re => { if (re) stabTable.render(); stabChanged(); });
   const stabChangedNow = () => { save('stab'); stabCompute(); };
@@ -600,7 +570,6 @@
     stabTable.render(); stabChangedNow();
   }
 
-  // ============ Type-1 ============
   const T1 = st.t1;
   const t1Table = listTable($('#t1Grid'), T1, '測定値', re => { if (re) t1Table.render(); t1Changed(); });
   const t1ChangedNow = () => { save('t1'); t1Compute(); };
@@ -649,7 +618,6 @@
     t1Table.render(); t1ChangedNow();
   }
 
-  // ============ 計数値 ============
   const A = st.attr;
   function attrFix() {
     A.k = clampInt(A.k, 1, 10, 3); A.r = clampInt(A.r, 1, 10, 3); A.n = clampInt(A.n, 2, 500, 20);
@@ -671,7 +639,6 @@
     colClass: c => c === 1 || (c > 1 && (c - 1) % A.r === 0) ? 'sep' : '',
     grow: (rows, cols) => { attrReshape(A.k, Math.min(10, Math.max(A.r, Math.ceil((cols - 1) / A.k))), Math.min(500, rows)); attrSync(); },
     onPaste: (block, r0, c0) => {
-      // 見出し行のある表は表全体として読み取る
       const h = block[0].map(v => v.trim());
       if (!(r0 === 0 && c0 === 0 && h.some(v => /基準|ref|部品|part|no/i.test(v) || /\D[-_ ]?\d+$/.test(v)))) return false;
       try { attrApply(I.attribute(block, A)); toast('表を読み取りました'); } catch (e) { toast('読み取れませんでした：' + e.message); }
@@ -703,7 +670,6 @@
     const judg = Array.from({ length: A.k }, (_, a) => Array.from({ length: A.r }, (_, t) => A.cells.map(row => clean(row[a * A.r + t]))));
     const ref = A.ref.map(clean);
     const cats = [...new Set(judg.flat(2).concat(ref).filter(v => v !== ''))].sort();
-    // 不合格を表す値の選択肢
     const sel = $('#attrBad');
     sel.innerHTML = `<option value="">自動（NG・0・不合格 など）</option>` + cats.map(c => `<option value="${esc(c)}"${c === A.bad ? ' selected' : ''}>${esc(c)}</option>`).join('');
     const filled = judg.flat(2).filter(v => v !== '').length;
@@ -763,7 +729,6 @@
     attrApply({ k: 3, r: 3, n, names: ['田中', '鈴木', '佐藤'], ref, cells });
   }
 
-  // ---------- サンプル・クリア ----------
   const SAMPLE = { grr: grrSample, bias: biasSample, lin: linSample, stab: stabSample, t1: t1Sample, attr: attrSample };
   $$('[data-sample]').forEach(b => b.addEventListener('click', () => { SAMPLE[b.dataset.sample](); toast('サンプルデータを入れました'); }));
   $$('[data-clear]').forEach(b => b.addEventListener('click', () => {
@@ -778,7 +743,6 @@
     if (tab === 'attr') { A.cells = blankRows(A.n, A.k * A.r); A.ref = new Array(A.n).fill(''); attrTable.render(); attrChangedNow(); }
   }));
 
-  // ---------- Excel 保存 ----------
   function kvRows(o) { return Object.entries(o).map(([k, v]) => [k, v == null || (typeof v === 'number' && !Number.isFinite(v)) ? null : v]); }
   const EXPORT = {
     grr: () => {
@@ -808,12 +772,10 @@
     const p = e.target.closest('[data-print]');
     if (p) { $('#printTitle').textContent = `測定システム解析：${TAB_NAME[p.dataset.print]}`; $('#printDate').textContent = new Date().toLocaleString('ja-JP'); window.print(); }
   });
-  // 印刷は常にライト表示にする（グラフの色も描き直す）
   let themeBeforePrint = null;
   window.addEventListener('beforeprint', () => { themeBeforePrint = document.documentElement.getAttribute('data-theme'); document.documentElement.dataset.theme = 'light'; redrawCharts(); });
   window.addEventListener('afterprint', () => { if (themeBeforePrint == null) document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = themeBeforePrint; redrawCharts(); });
 
-  // ---------- 開始 ----------
   applyTheme(theme);
   grrCompute(); biasCompute(); linCompute(); stabCompute(); t1Compute(); attrCompute();
   showTab(location.hash.slice(1) || st.tab);

@@ -1,10 +1,7 @@
-// 測定システム解析の Service Worker
-// 公開ファイルを更新したら VERSION を上げる。古いキャッシュは activate 時に削除される
-const VERSION = 'v1.0.7';
+const VERSION = 'v1.0.8';
 const APP_CACHE = `msa-calc-${VERSION}`;
 const FONT_CACHE = 'msa-calc-fonts';
 
-// オフラインで動かすために事前に保存するファイル
 const ASSETS = [
   './',
   './index.html',
@@ -41,7 +38,6 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // Google Fonts: 一度取得したらキャッシュから返す（オフライン時は代替フォントで表示される）
   if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     event.respondWith(
       caches.open(FONT_CACHE).then(async c => {
@@ -61,7 +57,6 @@ self.addEventListener('fetch', event => {
 
   if (url.origin !== self.location.origin) return;
 
-  // ページ本体: ネットワークを優先し、オフライン時は保存した index.html を返す
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req).then(res => {
@@ -72,8 +67,6 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // JS・アイコンなど: ページ本体と同じくネットワークを優先し、オフライン時だけキャッシュを返す
-  // （キャッシュを先に返すと、更新直後に新しい index.html と古い JS が組み合わさり、ボタンが動かないことがある）
   event.respondWith(
     caches.open(APP_CACHE).then(async c => {
       try {

@@ -1,6 +1,3 @@
-# 参照値 tests/reference.json を作る。js/msa.js とは別の方法（scipy の数値積分、statsmodels の分散分析、
-# scikit-learn の κ など）で計算し直し、tests/test.js で照合する
-# 実行: python tests/make_reference.py   （numpy・scipy・pandas・statsmodels・scikit-learn が必要）
 import json
 import math
 from pathlib import Path
@@ -16,9 +13,6 @@ OUT = Path(__file__).with_name('reference.json')
 rng = np.random.default_rng(20261010)
 
 
-# ---- 範囲の分布の係数 ----
-# E[W] は ∫(1 − Φ^m − (1−Φ)^m) dx、E[W²] は範囲の確率密度 f(w) = m(m−1)∫φ(x)φ(x+w)[Φ(x+w)−Φ(x)]^(m−2) dx から求める
-# （js/msa.js は分布関数 P(W ≤ w) を使うので、式の経路が異なる）
 def range_moments(m):
     ew = integrate.quad(lambda x: 1 - stats.norm.cdf(x) ** m - stats.norm.sf(x) ** m, -12, 12, limit=200)[0]
 
@@ -38,7 +32,6 @@ def coef(m):
     return COEF[m] if m in COEF else range_moments(m)
 
 
-# ---- GRR のデータ ----
 def make_grr(k, r, n, part_sd=1.0, op_sd=0.15, ia_sd=0.0, ev_sd=0.2, digits=3):
     parts = rng.normal(10, part_sd, n)
     ops = rng.normal(0, op_sd, k)
@@ -52,7 +45,7 @@ def make_grr(k, r, n, part_sd=1.0, op_sd=0.15, ia_sd=0.0, ev_sd=0.2, digits=3):
 
 def grr_avg_range(y, tol):
     k, r, n = y.shape
-    R = y.max(axis=1) - y.min(axis=1)             # 測定者 × 部品
+    R = y.max(axis=1) - y.min(axis=1)
     Rbb = R.mean(axis=1).mean()
     xbar = y.mean(axis=(1, 2))
     xdiff = xbar.max() - xbar.min()
@@ -116,7 +109,6 @@ for name, (k, r, n, kw, tol) in {
                       'anova': grr_anova(y, tol),
                       'anovaKeep': grr_anova(y, tol, keep=True)})
 
-# ---- 偏り ----
 bias_cases = []
 for i, (n, mu, ref, s) in enumerate([(15, 6.01, 6.0, 0.2), (10, 25.05, 25.0, 0.03), (30, 1.002, 1.0, 0.004)]):
     x = np.round(rng.normal(mu, s, n), 4)
@@ -127,7 +119,6 @@ for i, (n, mu, ref, s) in enumerate([(15, 6.01, 6.0, 0.2), (10, 25.05, 25.0, 0.0
     bias_cases.append({'x': x.tolist(), 'ref': ref, 'bias': b, 'sigmaR': x.std(ddof=1), 't': t.statistic, 'p': t.pvalue,
                        'ci': [b - tc * se, b + tc * se]})
 
-# ---- 直線性 ----
 lin_cases = []
 for g, m, slope, inter in [(5, 12, -0.13, 0.7), (6, 10, 0.0, 0.0), (5, 10, 0.004, -0.01)]:
     refs = np.linspace(2, 10, g)
@@ -154,7 +145,6 @@ for g, m, slope, inter in [(5, 12, -0.13, 0.7), (6, 10, 0.0, 0.0), (5, 10, 0.004
                       'pSlope': lr.pvalue, 'zeroInside': inside,
                       'bandAt': [[float(v), float(f - h), float(f + h)] for v, f, h in zip(grid[::500], fit[::500], half[::500])]})
 
-# ---- 安定性 ----
 stab_cases = []
 for m in [1, 3, 5]:
     x = np.round(rng.normal(20, 0.01, 25 * m), 4)
@@ -170,7 +160,6 @@ for m in [1, 3, 5]:
         rUcl = R.mean() * (1 + 3 * coef(m)['d3'] / coef(m)['d2'])
     stab_cases.append({'x': x.tolist(), 'm': m, 'ref': 20.0, 'cl': cl, 'ucl': ucl, 'rUcl': rUcl, 'bias': x.mean() - 20.0})
 
-# ---- Type-1 ----
 t1_cases = []
 for n, mu, s, ref, tol, K, L in [(50, 10.002, 0.003, 10.0, 0.2, 0.2, 6), (25, 5.0, 0.01, 5.01, 0.3, 0.2, 4), (30, 1.0, 0.0005, 1.0, 0.02, 0.15, 6)]:
     x = np.round(rng.normal(mu, s, n), 5)
@@ -180,7 +169,6 @@ for n, mu, s, ref, tol, K, L in [(50, 10.002, 0.003, 10.0, 0.2, 0.2, 6), (25, 5.
                      'Cg': K * tol / (L * sd), 'Cgk': (K / 2 * tol - abs(b)) / (L / 2 * sd),
                      'p': stats.ttest_1samp(x, ref).pvalue})
 
-# ---- 計数値 ----
 def clopper(x, n, a=0.05):
     lo = 0.0 if x == 0 else stats.beta.ppf(a / 2, x, n - x + 1)
     hi = 1.0 if x == n else stats.beta.ppf(1 - a / 2, x + 1, n - x)
@@ -189,7 +177,7 @@ def clopper(x, n, a=0.05):
 
 attr_cases = []
 for k, r, n, err in [(3, 3, 50, [0.05, 0.03, 0.10]), (2, 2, 30, [0.1, 0.2])]:
-    ref = rng.random(n) < 0.32       # True が不良
+    ref = rng.random(n) < 0.32
     judg = np.empty((k, r, n), dtype=object)
     for a in range(k):
         for t in range(r):
@@ -197,7 +185,7 @@ for k, r, n, err in [(3, 3, 50, [0.05, 0.03, 0.10]), (2, 2, 30, [0.1, 0.2])]:
             bad = ref ^ flip
             judg[a, t] = np.where(bad, 'NG', 'OK')
     refl = np.where(ref, 'NG', 'OK')
-    flat = lambda a: judg[a].reshape(-1)  # 回ごとに部品を並べる
+    flat = lambda a: judg[a].reshape(-1)
     pairs = [{'a': a, 'b': b, 'kappa': cohen_kappa_score(flat(a), flat(b))} for a in range(k) for b in range(a + 1, k)]
     vsref = [cohen_kappa_score(flat(a), np.tile(refl, r)) for a in range(k)]
     per = []

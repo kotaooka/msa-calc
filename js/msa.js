@@ -1,5 +1,3 @@
-// 測定システム解析（MSA）の計算。AIAG MSA 参照マニュアル第4版の手順に沿う（Type-1 は第4版の範囲外で、一般的な式）
-// ブラウザでは window.MsaCalc、Node では require('./msa.js') で使う。分布関数は stats.js（CpkStats）を使う
 (function (root) {
   'use strict';
   const S = typeof module !== 'undefined' && module.exports ? require('./stats.js') : root.CpkStats;
@@ -7,14 +5,10 @@
   const sum = a => a.reduce((s, v) => s + v, 0);
   const sq = v => v * v;
 
-  // ---- 範囲の分布から求める係数 ----
-  // m 個の標準正規乱数の範囲 W について E[W]（= d2）と E[W²] を数値積分で求める。
-  // d2* (サブグループ 1 組) = √E[W²] = √(d2² + d3²)。AIAG の K2・K3 は 1/d2*(g=1)、K1 は 1/d2
-  const H = 0.02, X0 = -10, NX = 1000; // x は −10〜10 を 0.02 刻み（シンプソン則）
+  const H = 0.02, X0 = -10, NX = 1000;
   let PHI = null, PDF = null;
   function grid() {
     if (PHI) return;
-    // Φ は x+w が格子に乗るよう、−10〜+30 まで用意する
     const n = 2 * NX + 1;
     PHI = new Float64Array(n); PDF = new Float64Array(n);
     for (let i = 0; i < n; i++) { const x = X0 + i * H; PHI[i] = S.normCdf(x); PDF[i] = Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI); }
@@ -25,11 +19,9 @@
     if (!(m >= 2 && Number.isInteger(m))) throw new Error('範囲の係数は2個以上で求めます');
     if (rangeCache[m]) return rangeCache[m];
     grid();
-    // E[W] = ∫ 1 − Φ^m − (1−Φ)^m dx
     let ew = 0;
     for (let i = 0; i <= NX; i++) ew += simpW(i, NX) * (1 - PHI[i] ** m - (1 - PHI[i]) ** m);
     ew *= H / 3;
-    // P(W ≤ w) = m ∫ φ(x) [Φ(x+w) − Φ(x)]^(m−1) dx、E[W²] = ∫ 2w (1 − P(W ≤ w)) dw（w は 0〜20）
     let ew2 = 0;
     const NW = NX;
     for (let j = 0; j <= NW; j++) {
@@ -46,15 +38,12 @@
   const K1 = trials => 1 / d2(trials);
   const K2 = appraisers => 1 / rangeMoments(appraisers).d2star1;
   const K3 = parts => 1 / rangeMoments(parts).d2star1;
-  // AIAG マニュアルの係数表（4 桁に丸めた値）。opt.tableK のとき、表にある組み合わせだけこの値を使う
   const K_TABLE = {
     K1: { 2: 0.8862, 3: 0.5908 },
     K2: { 2: 0.7071, 3: 0.5231 },
     K3: { 2: 0.7071, 3: 0.5231, 4: 0.4467, 5: 0.4030, 6: 0.3742, 7: 0.3534, 8: 0.3375, 9: 0.3249, 10: 0.3146 },
   };
 
-  // ---- 入力の確認 ----
-  // data[測定者][回][部品]。全セルに数値がある釣り合い型（クロス）の計画だけ扱う
   function shapeOf(data) {
     const k = data.length, r = k ? data[0].length : 0, n = r ? data[0][0].length : 0;
     if (k < 2) throw new Error('測定者は2人以上必要です');
@@ -70,15 +59,12 @@
     return { k, r, n };
   }
 
-  // ---- 変動の比率と ndc（両方式で共通） ----
-  // comp: { EV, AV, IA, PV }（いずれも標準偏差）。opt.tol: 公差幅、opt.sigmaProcess: 既知の工程の標準偏差
   function ratios(comp, opt = {}) {
     const IA = comp.IA || 0;
     const GRR = Math.sqrt(sq(comp.EV) + sq(comp.AV) + sq(IA));
     let PV = comp.PV, TV = Math.sqrt(sq(GRR) + sq(PV)), tvSource = 'study';
     const notes = [];
     if (opt.sigmaProcess > 0) {
-      // 既知の工程変動を全変動として使う（AIAG：TV = 工程の σ、PV = √(TV² − GRR²)）
       TV = opt.sigmaProcess; tvSource = 'process';
       if (GRR >= TV) { PV = 0; notes.push('GRRが入力した工程の標準偏差以上のため、部品変動を0としました'); }
       else PV = Math.sqrt(sq(TV) - sq(GRR));
@@ -90,20 +76,16 @@
     const rows = [row('EV', comp.EV), row('AV', comp.AV)];
     if (comp.IA != null) rows.push(row('IA', IA));
     rows.push(row('GRR', GRR), row('PV', PV), row('TV', TV));
-    // ndc = 1.41 × PV / GRR を切り捨て（1 未満は 1）
     const ndcRaw = GRR > 0 ? 1.41 * PV / GRR : Infinity;
     const ndc = Number.isFinite(ndcRaw) ? Math.max(1, Math.floor(ndcRaw + 1e-9)) : null;
     return { EV: comp.EV, AV: comp.AV, IA: comp.IA, GRR, PV, TV, tvSource, rows, pctGRR: pct(GRR), pctTolGRR: tolPct(GRR), ndc, ndcRaw, notes };
   }
 
-  // AIAG の判定区分：10% 未満は合格、10〜30% は条件付き、30% 超は不合格
   function judgePct(p) { if (p == null) return null; return p < 10 ? 'ok' : p <= 30 ? 'cond' : 'ng'; }
 
-  // ---- 平均・範囲法 ----
   function grrAvgRange(data, opt = {}) {
     const { k, r, n } = shapeOf(data);
     const cell = (a, p) => data[a].map(tr => tr[p]);
-    // 測定者ごとの各部品の範囲と平均
     const ranges = data.map((_, a) => Array.from({ length: n }, (_, p) => { const v = cell(a, p); return Math.max(...v) - Math.min(...v); }));
     const cellMean = data.map((_, a) => Array.from({ length: n }, (_, p) => mean(cell(a, p))));
     const Rbar = ranges.map(mean), Rbb = mean(Rbar);
@@ -118,12 +100,10 @@
     const AV = av2 > 0 ? Math.sqrt(av2) : 0;
     const PV = Rp * k3;
     const res = ratios({ EV, AV, PV }, opt);
-    // 範囲の管理図：UCL = D4 × R̿（D3 は回数 6 以下で 0）
     const D4 = 1 + 3 * d3(r) / d2(r), D3 = Math.max(0, 1 - 3 * d3(r) / d2(r));
     const uclR = D4 * Rbb, lclR = D3 * Rbb;
     const outR = [];
     ranges.forEach((rs, a) => rs.forEach((v, p) => { if (v > uclR + 1e-12) outR.push({ appraiser: a, part: p, value: v }); }));
-    // 平均の管理図：X̿ ± A2 R̿（A2 = 3 / (d2 √r)）。部品のばらつきが分かるよう、限界の外に出る点が多いほどよい
     const Xbb = mean(Xbar), A2 = 3 / (d2(r) * Math.sqrt(r));
     const uclX = Xbb + A2 * Rbb, lclX = Xbb - A2 * Rbb;
     const outside = cellMean.flat().filter(v => v > uclX || v < lclX).length;
@@ -137,14 +117,9 @@
     });
   }
 
-  // ---- 分散分析（ANOVA）法 ----
-  // 二元配置（部品 × 測定者、交互作用あり）。opt.alphaInteraction（既定 0.05）で交互作用が有意でなければ誤差にプールする。
-  // opt.keepInteraction が true なら常に交互作用を残す
   function grrAnova(dataIn, opt = {}) {
     const { k, r, n } = shapeOf(dataIn);
     const N = k * r * n;
-    // 平方和は値を一定量ずらしても変わらない。桁の大きい値（例：1000000.4）をそのまま足し込むと
-    // 総平均の丸め誤差で平方和の桁落ちが起きるため、最初の値を引いてから計算し、平均だけ最後に戻す
     const c0 = dataIn[0][0][0];
     const data = dataIn.map(at => at.map(tr => tr.map(v => v - c0)));
     const all = data.flat(2), gm = mean(all);
@@ -162,7 +137,6 @@
     const dfP = n - 1, dfA = k - 1, dfAP = (n - 1) * (k - 1), dfE = n * k * (r - 1), dfT = N - 1;
     const MSP = SSP / dfP, MSA = SSA / dfA, MSAP = SSAP / dfAP, MSE = SSE / dfE;
     const alphaI = opt.alphaInteraction != null ? opt.alphaInteraction : 0.05;
-    // MSE が 0（繰り返しの差がまったくない）ときは F を計算できない
     const FAP = MSE > 0 ? MSAP / MSE : (MSAP > 0 ? Infinity : null);
     const pAP = FAP == null ? null : FAP === Infinity ? 0 : fSf(FAP, dfAP, dfE);
     const pooled = !opt.keepInteraction && pAP != null && pAP > alphaI;
@@ -201,8 +175,6 @@
     });
   }
 
-  // ---- 偏り（独立サンプル法） ----
-  // x: 基準部品を繰り返し測った値、ref: 基準値。opt.alpha（既定 0.05）、opt.tol、opt.tv（全変動の標準偏差、任意）
   function bias(x, ref, opt = {}) {
     const n = x.length;
     if (n < 2) throw new Error('測定値は2個以上必要です');
@@ -224,8 +196,6 @@
     };
   }
 
-  // ---- 直線性 ----
-  // parts: [{ ref, x: [...] }]。偏り（測定値 − 基準値）を基準値に回帰し、回帰直線の信頼帯に「偏り = 0」の線が収まるかを見る
   function linearity(parts, opt = {}) {
     const g = parts.length;
     if (g < 2) throw new Error('基準値の異なる部品が2個以上必要です');
@@ -250,11 +220,9 @@
     const seA = s / Math.sqrt(Sxx), seB = s * Math.sqrt(1 / N + sq(xb) / Sxx);
     const tA = seA > 0 ? Math.abs(a) / seA : Infinity, tB = seB > 0 ? Math.abs(b) / seB : Infinity;
     const pA = seA > 0 ? 2 * tSf(tA, df) : 0, pB = seB > 0 ? 2 * tSf(tB, df) : 0;
-    // 信頼帯：b + a x0 ± t × √(1/N + (x0 − x̄)²/Sxx) × s
     const band = x0 => { const c = b + a * x0, h = tc * Math.sqrt(1 / N + sq(x0 - xb) / Sxx) * s; return [c - h, c + h]; };
     const refs = parts.map(pt => pt.ref);
     const lo = Math.min(...refs), hi = Math.max(...refs);
-    // 帯の上下は x0 の 2 次式の平方根なので、両端と中で確認すれば足りるが、念のため細かく調べる
     let zeroInside = true;
     for (let i = 0; i <= 200; i++) { const [l, u] = band(lo + (hi - lo) * i / 200); if (l > 0 || u < 0) { zeroInside = false; break; } }
     const perPart = parts.map(pt => {
@@ -273,8 +241,6 @@
     };
   }
 
-  // ---- 安定性 ----
-  // 基準部品を定期的に測った値の並び x を、サブグループサイズ m で管理図にする（m = 1 なら I-MR）
   function stability(x, m, ref, opt = {}) {
     if (x.length < 2) throw new Error('測定値は2個以上必要です');
     if (!(m >= 1 && m <= 10)) throw new Error('サブグループサイズは1〜10にしてください');
@@ -282,7 +248,6 @@
     if (!c) throw new Error('管理図を作れません（データが少なすぎます）');
     const rules = opt.rules || [1, 2, 3, 4, 5, 6, 7, 8];
     const mainHits = runRules(c.main, rules);
-    // 範囲（移動範囲）の図は管理限界の外だけを見る
     const rangeOut = [];
     c.range.points.forEach((v, i) => { if (v > c.range.ucl[i] + 1e-12 || v < c.range.lcl[i] - 1e-12) rangeOut.push(i); });
     const used = m === 1 ? x : x.slice(0, c.main.points.length * m);
@@ -298,9 +263,6 @@
     };
   }
 
-  // ---- Type-1（Cg・Cgk） ----
-  // AIAG MSA 第4版には含まれない。一般的な式：Cg = (K × T) / (L × s)、Cgk = (K/2 × T − |x̄ − 基準値|) / (L/2 × s)
-  // 既定は K = 20%、L = 6（判定の目安は 1.33 以上）
   function type1(x, ref, tol, opt = {}) {
     const n = x.length;
     if (n < 2) throw new Error('測定値は2個以上必要です');
@@ -317,14 +279,11 @@
     if (s === 0) notes.push('標準偏差が0です。測定器の分解能が足りない可能性があります');
     return {
       n, mean: xb, sd: s, ref, bias: b, tol, K, L, limit, Cg, Cgk, t, p,
-      // Cg・Cgk に対応する繰り返し性と偏りの割合（公差に対する %）
       pctEV: 100 * L * s / tol, pctBias: 100 * Math.abs(b) / tol,
       okCg: Cg != null && Cg >= limit, okCgk: Cgk != null && Cgk >= limit, notes,
     };
   }
 
-  // ---- 計数値（クロス表法） ----
-  // judg[測定者][回][部品]：判定の文字列、ref[部品]：基準の判定（任意）。opt.bad：不合格を表す値
   function cohenKappa(x, y) {
     const n = x.length, cats = [...new Set([...x, ...y])].sort();
     if (!n) return null;
@@ -336,7 +295,6 @@
     const pe = sum(cats.map((_, i) => rs[i] * cs[i])) / (n * n);
     return { kappa: pe < 1 ? (po - pe) / (1 - pe) : (po === 1 ? 1 : null), po, pe, cats, table: tab, n };
   }
-  // 二項分布の正確な信頼区間（Clopper-Pearson）
   function betaPpf(q, a, b) {
     let lo = 0, hi = 1;
     for (let i = 0; i < 100; i++) { const mid = (lo + hi) / 2; if (ibeta(mid, a, b) < q) lo = mid; else hi = mid; }
@@ -358,13 +316,10 @@
     let bad = opt.bad;
     if (binary && (bad == null || !cats.includes(bad))) bad = cats.find(c => BAD_RE.test(String(c).trim())) ?? null;
     const good = binary && bad != null ? cats.find(c => c !== bad) : null;
-    const flat = a => judg[a].flat(); // 回ごとに部品を並べる（回1の全部品、回2の全部品…）
-    // 測定者どうし（同じ部品・同じ回の判定を組にする）
+    const flat = a => judg[a].flat();
     const pairs = [];
     for (let a = 0; a < k; a++) for (let b = a + 1; b < k; b++) pairs.push({ a, b, ...cohenKappa(flat(a), flat(b)) });
-    // 測定者と基準
     const vsRef = hasRef ? judg.map((at, a) => ({ a, ...cohenKappa(at.flat(), at.flatMap(() => ref)) })) : null;
-    // 有効性・ミス率・誤警報率
     const per = judg.map((at, a) => {
       const within = Array.from({ length: n }, (_, p) => at.every(tr => tr[p] === at[0][p])).filter(Boolean).length;
       const o = { a, within, withinRate: within / n, withinCI: binomCI(within, n, alpha) };
@@ -381,7 +336,6 @@
       }
       return o;
     });
-    // システム全体：全員の全回が一致した部品（と基準とも一致した部品）
     const allAgree = Array.from({ length: n }, (_, p) => { const v = judg[0][0][p]; return judg.every(at => at.every(tr => tr[p] === v)); });
     const sysWithin = allAgree.filter(Boolean).length;
     const sys = { within: sysWithin, withinRate: sysWithin / n, withinCI: binomCI(sysWithin, n, alpha) };
@@ -396,9 +350,7 @@
     if (n < 50) notes.push(`部品が${n}個です（AIAGの例では50個。少ないと信頼区間が広くなります）`);
     return { k, r, n, cats, binary, bad, good, hasRef, pairs, vsRef, per, sys, alpha, notes };
   }
-  // κ の目安（AIAG）：0.75 を超えれば良い一致、0.40 未満は一致が悪い
   function judgeKappa(v) { if (v == null) return null; return v > 0.75 ? 'ok' : v >= 0.4 ? 'cond' : 'ng'; }
-  // 有効性：90% 以上 合格、80〜90% 条件付き、80% 未満 不合格。ミス率：2% 以下・2〜5%・5% 超。誤警報率：5% 以下・5〜10%・10% 超
   function judgeEff(v) { if (v == null) return null; return v >= 0.9 ? 'ok' : v >= 0.8 ? 'cond' : 'ng'; }
   function judgeMiss(v) { if (v == null) return null; return v <= 0.02 ? 'ok' : v <= 0.05 ? 'cond' : 'ng'; }
   function judgeFa(v) { if (v == null) return null; return v <= 0.05 ? 'ok' : v <= 0.1 ? 'cond' : 'ng'; }
