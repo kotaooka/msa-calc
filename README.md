@@ -1,16 +1,36 @@
-# 測定システム解析（msa-calc）
+<div align="center">
 
-測定システム解析（MSA）を行う Web ツールです。**ゲージR&R**（ANOVA 法・平均・範囲法）、**偏り・直線性・安定性**、**Type-1（Cg・Cgk）**、**計数値の κ・有効性**を計算します。手順と判定基準は AIAG『Measurement Systems Analysis』第4版に合わせています。
+<img src="icons/icon-512.png" width="112" alt="">
 
-**https://kotaooka.github.io/msa-calc/**
+<h1>測定システム解析（msa-calc）</h1>
+
+<p><b>測定システム解析（MSA）を行う Web ツールです。</b><br>
+<b>ゲージR&R</b>（ANOVA 法・平均・範囲法）、<b>偏り・直線性・安定性</b>、<b>Type-1（Cg・Cgk）</b>、<b>計数値の κ・有効性</b>を計算します。手順と判定基準は AIAG『Measurement Systems Analysis』第4版に合わせています。</p>
+
+<p>
+<a href="https://kotaooka.github.io/msa-calc/"><b>Web 版を開く</b></a> ·
+<a href="https://kotaooka.github.io/qc-workbench/"><b>QC Workbench</b></a> ·
+<a href="#できること"><b>できること</b></a> ·
+<a href="#計算の検証"><b>計算の検証</b></a>
+</p>
+
+<p>
+<a href="https://github.com/kotaooka/msa-calc/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/kotaooka/msa-calc/test.yml?branch=main&style=flat&label=tests" alt="tests"></a>
+<img src="https://img.shields.io/badge/PWA-offline-1d5c96?style=flat" alt="PWA offline">
+<a href="LICENSE"><img src="https://img.shields.io/github/license/kotaooka/msa-calc?style=flat&color=1d5c96" alt="License"></a>
+</p>
+
+<p>
+<img src="docs/screenshots/grr.png" width="800" alt="ゲージR&amp;Rの結果">
+</p>
+
+</div>
 
 - インストールは不要で、ブラウザで開くだけで使えます
 - **入力したデータやファイルは、この端末の外に送りません**。ファイルの読み込みと計算はすべてブラウザの中で行います
 - 画面の字体（BIZ UDPゴシック・IBM Plex Mono）は Google Fonts から読み込むため、開いたときに Google のサーバーへ接続します
 - 入力した値はこの端末のブラウザに自動で保存し、次に開いたときに続きから使えます
 - 一度開けば**オフラインでも動きます**。スマートフォンやPCにアプリとして追加することもできます
-
-![ゲージR&Rの結果](docs/screenshots/grr.png)
 
 ## できること
 
