@@ -11,7 +11,8 @@
 <a href="https://kotaooka.github.io/msa-calc/"><b>Web 版を開く</b></a> ·
 <a href="https://kotaooka.github.io/qc-workbench/"><b>QC Workbench</b></a> ·
 <a href="#できること"><b>できること</b></a> ·
-<a href="#計算の検証"><b>計算の検証</b></a>
+<a href="#計算の検証"><b>計算の検証</b></a> ·
+<a href="README.en.md" lang="en"><b>English</b></a>
 </p>
 
 <p>
@@ -31,6 +32,7 @@
 - 画面の字体（BIZ UDPゴシック・IBM Plex Mono）は Google Fonts から読み込むため、開いたときに Google のサーバーへ接続します
 - 入力した値はこの端末のブラウザに自動で保存し、次に開いたときに続きから使えます
 - 一度開けば**オフラインでも動きます**。スマートフォンやPCにアプリとして追加することもできます
+- 英語版（[English](https://kotaooka.github.io/msa-calc/en/)）もあります。画面の右上のリンクで切り替えます
 
 ## できること
 
@@ -96,6 +98,7 @@
 - 偏り・直線性：scipy の t 検定・回帰（linregress）と、信頼帯の値を照合
 - 計数値：scikit-learn の κ、scipy のベータ分布による正確な信頼区間と照合
 - 表の読み取り（見出しつき・結合セル・縦長の表など）
+- **英語版**：画面とスクリプトの日本語の文すべてに訳があり、作った英語版のページが日本語版と食い違わず、英語版に日本語が残らず、差し込む値の印（{0} など）が訳と一致し、計算のファイルが出す注意・エラーの文も訳される
 
 ### 公開されている認証値との照合
 

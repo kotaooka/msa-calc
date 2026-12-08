@@ -15,7 +15,7 @@
 ## push する前に（CI と同じ確認。すべて通るまで push しない）
 ```
 pip install markdown numpy scipy pandas statsmodels scikit-learn
-python tools/build.py && git diff --exit-code index.html
+python tools/build.py && node tools/make-en.js && git diff --exit-code index.html i18n/explanation.en.html en/index.html js/i18n-en.js
 node tests/test.js
 node tests/published.js
 python tests/make_reference.py && node tests/test.js
@@ -30,4 +30,5 @@ python tests/make_reference.py && node tests/test.js
 ## 公開ファイルを更新したとき
 - 公開しているファイル（ページ・JS・アイコン・文言）を変えたら `sw.js` の `VERSION` を上げる。上げないと PWA で古い版が残る。
 - 公開に新しいファイルを加えたら `sw.js` の `ASSETS` にも足す。
-- 見た目を変えたら `docs/screenshots/` を `tools/screenshots.py` で、ツール名・説明・札を変えたら og 画像を `tools/make_og.py` で作り直す（手順は docs/development.md の「ツールの使い方」と、qc-workbench-new-tool の `references/images.md`）。
+- 画面の文を変えたら `i18n/en.json` に訳を足し、`node tools/make-en.js` で英語版を作り直す（`en/index.html` と `js/i18n-en.js` は手で直さない）。解説を直したら `docs/explanation.en.md` も直す。手順は docs/development.md の「英語版」。
+- 見た目を変えたら `docs/screenshots/` を `tools/screenshots.py` で、ツール名・説明・札を変えたら og 画像を `tools/make_og.py`（英語は `--en`）で作り直す（手順は docs/development.md の「ツールの使い方」と、qc-workbench-new-tool の `references/images.md`）。
