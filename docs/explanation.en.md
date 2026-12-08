@@ -17,9 +17,9 @@ All values in the table are standard deviations (σ). 6σ is the width of the st
 
 | %GRR | Decision |
 |---|---|
-| Under 10 % | Acceptable |
+| Under 10 % | Pass |
 | 10 to 30 % | Marginal (decide by the importance of the application, the cost of the gage, the cost of repair, and so on) |
-| Over 30 % | Unacceptable (needs improvement) |
+| Over 30 % | Fail (needs improvement) |
 
 Also check that the **number of distinct categories (ndc)** = 1.41 × PV / GRR (rounded down) is 5 or more.
 

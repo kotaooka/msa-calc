@@ -61,9 +61,9 @@
   "・": "·",
   "開発を応援する（Buy Me a Coffee）": "Support development (Buy Me a Coffee)",
 
-  "合格": "Acceptable",
+  "合格": "Pass",
   "条件付き": "Marginal",
-  "不合格": "Unacceptable",
+  "不合格": "Fail",
   "データのあるシートがありません": "No sheet contains data",
   "この端末に保存しました": "Saved on this device",
   "画像を保存": "Save image",
