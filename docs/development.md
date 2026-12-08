@@ -5,7 +5,12 @@
 ## ファイル構成
 
 ```
-index.html             画面（スタイルを含む）。解説は docs/explanation.md から埋め込む
+index.html             画面（スタイルを含む）。日本語版。解説は docs/explanation.md から埋め込む
+en/index.html          英語版の画面。tools/make-en.js が index.html・i18n/en.json・i18n/explanation.en.html から作る（手で直さない）
+i18n/en.json           英語の訳（日本語の文 → 英語の文の辞書）
+i18n/explanation.en.html 英語の解説（tools/build.py が docs/explanation.en.md から作る）
+js/i18n.js             画面の文を <html lang> に合わせて訳す I18N.t() と、計算のファイルが作る文を訳す I18N.msg()
+js/i18n-en.js          英語の辞書（window.I18N_EN）。tools/make-en.js が作る（手で直さない）
 js/msa.js              MSA の計算（GRR・偏り・直線性・安定性・Type-1・計数値）。Node でも読み込み可
 js/stats.js            分布関数・管理図・異常判定ルール（cpk-calc と同じファイル）
 js/table.js            入力表（キー操作・複数セルの貼り付け）と数値の読み取り
@@ -16,10 +21,15 @@ js/app.js              画面処理
 sw.js                  オフライン用のキャッシュ処理（Service Worker）
 manifest.webmanifest   アプリとして追加するための設定
 icons/                 アプリアイコン（tools/make_icons.py で作成）
-og.png                 SNS 共有用の画像（tools/make_og.py で作成）
+og.png / og-en.png     SNS 共有用の画像（tools/make_og.py で作成。英語は --en）
 docs/explanation.md    「解説」タブの原稿
+docs/explanation.en.md 英語版の「解説」タブ（Methods）の原稿
+README.en.md           英語の README
 docs/screenshots/      README 用のスクリーンショット（tools/screenshots.py で撮影）
-tools/build.py         解説を index.html に埋め込む
+tools/build.py         解説を index.html に埋め込み、英語の解説 i18n/explanation.en.html を作る
+tools/make-en.js       英語版（en/index.html・js/i18n-en.js）を作る
+tools/i18n-scan.js     JS の日本語の文を集める（テストと make-en が使う）
+tools/check-en.js      日本語版と英語版の画面をブラウザで比べる（Playwright）
 tools/screenshots.py   docs/screenshots/ を撮り直す
 tools/make_og.py       og.png（SNS 共有用の画像）を作る
 tests/                 テスト（下記）
@@ -31,7 +41,20 @@ docs/development.md    この文書
 
 - 解説を直すときは `docs/explanation.md` を編集し、`python tools/build.py`（Python 3.11 以上で `pip install markdown`）で index.html に埋め込んでください。埋め込み忘れは CI で検出します
 - `js/stats.js`・`js/xlsx.js`・`js/charts.js` は cpk-calc と共通です。直すときは両方に反映してください
+- 解説や画面の文を直したら、英語版も作り直してください（下の「英語版」）
 - GitHub Pages は main ブランチのルートを公開しています
+
+## 英語版
+
+- 英語版は `en/`（https://kotaooka.github.io/msa-calc/en/）。ブラウザの言語では切り替えず、ヘッダーの English / 日本語 のリンクで行き来する。入力と表示切替の保存は日本語版と共通
+- 画面の文を変えたら、`i18n/en.json` に訳を足して `node tools/make-en.js` を実行する。訳が無い文があると、一覧を出して終了コード 1 で止まる
+- 解説を直したら `docs/explanation.en.md` も直し、`python tools/build.py` → `node tools/make-en.js` の順に実行する
+- `js/app.js`・`js/table.js` の画面の文は `t('日本語の文')` で囲む。値は `t('部品{0}', n)` のように `{0}` で差し込む（テンプレート文字列に日本語を直接書かない）
+- `js/msa.js`・`js/stats.js`・`js/importer.js`・`js/xlsx.js` は日本語の文をそのまま作る（テストが分散分析表の要因名などを使うため）。画面に出すときに `I18N.msg()` で訳す。辞書の見出しはテンプレート文字列の `${…}` を `{0}`・`{1}`… にした形で、`msg()` はそれを型にして値を取り出す
+- 読み込むファイルの見出し（`js/importer.js` の「部品」「測定者」「基準」などの正規表現）と、不合格を表す値（`js/msa.js` の BAD_RE）は利用者のデータを読むためのものなので訳さない
+- 英語は数値と % の間を空け（`10 %`）、生成のときに改行しない空白（U+00A0）に置き換える
+- `node tests/test.js` が、訳の漏れ・使っていない訳・生成したファイルの食い違い・英語版に残った日本語・`{0}` の不一致・`msg()` の訳を確かめる
+- 画面の動作は `node tools/check-en.js`（Playwright）で確かめる。日本語版と英語版に同じ操作（各タブのサンプル・設定の切り替え・不正な入力）をして結果の数値が一致すること、そのたびに英語版に日本語が残らないこと、読み込めないファイルのトースト、言語のリンク
 
 ## テスト
 
@@ -68,7 +91,7 @@ Python 3.11 以上で動かします（`tools/build.py` が使う markdown の�
 ```
 pip install playwright pillow && python -m playwright install chromium
 npm pack @fontsource/biz-udpgothic @fontsource/ibm-plex-mono  → 展開した fontsource-biz-udpgothic-*/package と fontsource-ibm-plex-mono-*/package を 1 つのフォルダ（FONT_DIR）に置く
-python tools/screenshots.py FONT_DIR
+python tools/screenshots.py FONT_DIR      # 英語版の en-*.png も撮る
 ```
 
 ### `tools/make_og.py`
@@ -80,6 +103,7 @@ python tools/screenshots.py FONT_DIR
 ```
 pip install pillow
 python tools/make_og.py [TTF のフォルダ]
+python tools/make_og.py --en [TTF のフォルダ]   # og-en.png
 ```
 
 ## コードの根拠（規格・資料）

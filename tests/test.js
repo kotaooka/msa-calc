@@ -163,5 +163,55 @@ throws('公差なし', () => M.type1([1, 2, 3], 1, 0));
   same('全角数字', require('../js/table.js').toNum('１２．５'), 12.5);
 }
 
+// ---- 英語版（en/index.html・js/i18n-en.js・i18n/en.json） ----
+{
+  const EN = require('../tools/make-en.js');
+  const { scan } = require('../tools/i18n-scan.js');
+  const DICT = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'i18n', 'en.json'), 'utf8'));
+  const built = EN.build();
+  const onDisk = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\r\n/g, '\n');
+  const visible = html => html.replace(/<!--[\s\S]*?-->|<style[\s\S]*?<\/style>|<script(?! type="application\/ld\+json")[\s\S]*?<\/script>/g, '');
+  same('英語版：index.html の文に全部訳がある', built.missing, []);
+  same('英語版：en/index.html が作り直されている', onDisk('en/index.html') === built.html, true);
+  same('英語版：js/i18n-en.js が作り直されている', onDisk('js/i18n-en.js') === built.js, true);
+  same('英語版：en/index.html に日本語が残っていない（言語のリンクを除く）', visible(built.html).replace('>日本語</a>', '></a>').split('\n').filter(l => EN.JA.test(l)), []);
+  same('英語版：解説を英語で埋め込む', built.html.includes('<h1>About measurement system analysis (MSA)</h1>'), true);
+  const lits = scan();
+  same('英語版：画面の JS のテンプレート文字列に日本語を直接書かない', lits.templates.map(x => x.file + ': ' + x.text), []);
+  same('英語版：JS の日本語の文に全部訳がある', [...new Set(lits.strings.filter(s => EN.JA.test(s.text) && !(s.text in DICT)).map(s => s.text))], []);
+  const used = new Set([...built.used, ...lits.strings.map(s => s.text)]);
+  same('英語版：使っていない訳が無い', Object.keys(DICT).filter(k => !used.has(k)), []);
+  const ph = s => (s.match(/\{\d+\}/g) || []).sort().join();
+  same('英語版：訳に日本語が混ざらない', Object.values(DICT).filter(v => EN.JA.test(v)), []);
+  same('英語版：{0} などの差し込みが原文と同じ', Object.keys(DICT).filter(k => ph(k) !== ph(DICT[k])), []);
+
+  // I18N.t と、計算のファイルが作る文を訳す I18N.msg
+  const load = lang => {
+    global.I18N_EN = JSON.parse(onDisk('js/i18n-en.js').replace(/^window\.I18N_EN = /, '').replace(/;\s*$/, ''));
+    global.document = { documentElement: { lang } };
+    delete require.cache[require.resolve('../js/i18n.js')];
+    require('../js/i18n.js');
+    const I = global.I18N;
+    delete global.document; delete global.I18N; delete global.I18N_EN;
+    return I;
+  };
+  const en = load('en'), ja = load('ja');
+  same('英語版：t() が訳と差し込みを返す', en.t('部品{0}', 3), 'Part 3');
+  same('英語版：日本語版の t() は原文に差し込む', ja.t('部品{0}', 3), '部品3');
+  same('英語版：辞書にない文はそのまま', en.t('Cgk'), 'Cgk');
+  same('英語版：数値と % の間は改行しない空白', en.t('{0}%信頼区間', 95), '95 % confidence interval');
+  const c = ref.grr[0];
+  const notes = M.grrAnova(c.data, { tol: c.tol }).notes.concat(M.grrAvgRange(c.data).notes, M.bias([1, 2, 3], 2).notes, M.stability([1, 2, 3, 4, 5, 6], 2, 3).notes);
+  same('英語版：計算のファイルの注意がすべて訳される', notes.filter(s => EN.JA.test(en.msg(s))), []);
+  same('英語版：差し込んだ値を取り出して訳す', en.msg('部品が7個です（5個以上が推奨）'), 'Only 7 parts (5 or more recommended)');
+  same('英語版：差し込んだ語も訳す', en.msg('サブグループが3個です（20〜25個程度が目安）'), 'Subgroups: 3 (about 20 to 25 is typical)');
+  same('英語版：分散分析表の要因を訳す', M.grrAnova(c.data, { keepInteraction: true }).table.map(r => en.msg(r.source)), ['Part', 'Appraiser', 'Part × appraiser', 'Repeatability (error)', 'Total']);
+  let err = '';
+  try { M.grrAnova([[[1, 2], [1, NaN]], [[1, 2], [1, 2]]]); } catch (e) { err = e.message; }
+  same('英語版：エラーの文を訳す', en.msg(err), 'No value for appraiser 1, trial 2, part 2 (every cell must be filled in)');
+  same('英語版：日本語版の msg() は原文のまま', ja.msg(err), err);
+  same('英語版：管理図のルールを訳す', Object.values(require('../js/stats.js').RULES || {}).filter(s => typeof s === 'string' && EN.JA.test(en.msg(s))), []);
+}
+
 console.log(`${checks} 項目中 ${checks - fails} 項目一致`);
 if (fails) process.exit(1);

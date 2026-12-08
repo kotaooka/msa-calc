@@ -6,6 +6,9 @@
 <title>測定システム解析（MSA）計算ツール｜ゲージR&amp;R・偏り・直線性・κ</title>
 <meta name="description" content="ゲージR&R（平均範囲法・ANOVA）、偏り・直線性・安定性、Type-1（Cg・Cgk）、計数値のκ・有効性をブラウザだけで計算する">
 <link rel="canonical" href="https://kotaooka.github.io/msa-calc/">
+<link rel="alternate" hreflang="ja" href="https://kotaooka.github.io/msa-calc/">
+<link rel="alternate" hreflang="en" href="https://kotaooka.github.io/msa-calc/en/">
+<link rel="alternate" hreflang="x-default" href="https://kotaooka.github.io/msa-calc/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="QC Workbench">
 <meta property="og:title" content="測定システム解析（MSA）計算ツール｜ゲージR&amp;R・偏り・直線性・κ">
@@ -16,6 +19,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="測定システム解析：ゲージR&R、偏り・直線性・安定性、Type-1、計数値">
 <meta property="og:locale" content="ja_JP">
+<meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#1d5c96" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#11161b" media="(prefers-color-scheme: dark)">
@@ -26,6 +30,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"測定システム解析","description":"ゲージR&R（平均範囲法・ANOVA）、偏り・直線性・安定性、Type-1（Cg・Cgk）、計数値のκ・有効性をブラウザだけで計算する","url":"https://kotaooka.github.io/msa-calc/","inLanguage":"ja","applicationCategory":"BusinessApplication","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"}}
+</script>
 <script>
   try { const t = localStorage.getItem("qc-workbench-theme") ?? localStorage.getItem("msa-calc-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) { }
 </script>
@@ -72,7 +79,8 @@ header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; b
 .brand .home { font-size: .78rem; color: var(--muted); text-decoration: none; margin-right: -6px; }
 .brand .home:hover { color: var(--accent); text-decoration: underline; }
 .brand .crumb { font-size: .78rem; color: var(--muted); margin-right: -6px; }
-.brand .theme { margin-left: auto; }
+.brand .acts { margin-left: auto; display: flex; gap: 8px; }
+.brand .lang { text-decoration: none; }
 nav.tabs { display: flex; gap: 4px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
 nav.tabs::-webkit-scrollbar { display: none; }
 nav.tabs button { flex: 0 0 auto; border: 0; background: none; color: var(--ink2); font: inherit; font-size: .92rem; padding: 8px 12px 10px; cursor: pointer; border-bottom: 3px solid transparent; }
@@ -265,7 +273,7 @@ h3.sec { font-size: .95rem; margin: 18px 0 6px; }
 .subtle { color: var(--muted); font-size: .8rem; }
 .inline-opts { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin-top: 10px; }
 .inline-opts .field { flex-direction: row; align-items: center; gap: 6px; }
-.inline-opts input[type="number"] { width: 6.5em; }
+.inline-opts input[type="number"] { width: 6.5em; flex-shrink: 0; }
 .tbl-wrap td.ok { color: var(--ok); font-weight: 700; } .tbl-wrap td.cond { color: var(--warn); font-weight: 700; } .tbl-wrap td.ng { color: var(--ng); font-weight: 700; }
 .empty { color: var(--muted); font-size: .9rem; padding: 12px 0; }
 .err-msg { color: var(--ng); font-weight: 700; }
@@ -286,7 +294,7 @@ h3.sec { font-size: .95rem; margin: 18px 0 6px; }
     <div class="brand">
       <a class="home" href="https://kotaooka.github.io/qc-workbench/" title="QC Workbench（ツール一覧）へ戻る">QC Workbench</a><span class="crumb" aria-hidden="true">›</span><h1>測定システム解析</h1>
       <span class="std">AIAG MSA第4版</span>
-      <button class="btn small theme" id="themeBtn" type="button" aria-label="表示テーマを切り替え">表示：自動</button>
+      <span class="acts"><a class="btn small lang" href="en/" hreflang="en" lang="en">English</a><button class="btn small theme" id="themeBtn" type="button" aria-label="表示テーマを切り替え">表示：自動</button></span>
     </div>
     <nav class="tabs" role="tablist">
       <button role="tab" aria-selected="true" data-tab="grr" type="button">ゲージR&amp;R</button>
@@ -562,6 +570,7 @@ h3.sec { font-size: .95rem; margin: 18px 0 6px; }
   </footer>
 </main>
 <div class="toast" id="toast" hidden></div>
+<script src="js/i18n.js"></script>
 <script src="js/stats.js"></script>
 <script src="js/msa.js"></script>
 <script src="js/xlsx.js"></script>

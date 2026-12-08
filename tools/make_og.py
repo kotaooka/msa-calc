@@ -7,6 +7,13 @@ NAME = ["測定システム解析"]
 SUBTITLE = ["ゲージR&R・偏り・直線性・安定性を", "ブラウザだけで計算（AIAG MSA第4版）"]
 CHIPS = [["ゲージR&R（ANOVA）", "偏り / 直線性"], ["安定性", "Type-1", "計数値κ"]]
 FIG_W = 360
+EN = "--en" in sys.argv
+if EN:
+    sys.argv.remove("--en")
+    OUT = "og-en.png"
+    NAME = ["Measurement", "System Analysis"]
+    SUBTITLE = ["Gage R&R, bias, linearity, and stability", "in your browser (AIAG MSA 4th ed.)"]
+    CHIPS = [["Gage R&R (ANOVA)", "Bias / Linearity"], ["Stability", "Type-1", "Kappa"]]
 
 
 def figure(d, font):

@@ -1,10 +1,14 @@
-const VERSION = 'v1.0.9';
+const VERSION = 'v1.1.0';
 const APP_CACHE = `msa-calc-${VERSION}`;
 const FONT_CACHE = 'msa-calc-fonts';
 
 const ASSETS = [
   './',
   './index.html',
+  './en/',
+  './en/index.html',
+  './js/i18n-en.js',
+  './js/i18n.js',
   './js/app.js',
   './js/stats.js',
   './js/msa.js',
@@ -58,11 +62,12 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin) return;
 
   if (req.mode === 'navigate') {
+    const page = /\/en\/(index\.html)?$/.test(url.pathname) ? './en/index.html' : './index.html';
     event.respondWith(
       fetch(req).then(res => {
-        if (res.ok) { const copy = res.clone(); caches.open(APP_CACHE).then(c => c.put('./index.html', copy)); }
+        if (res.ok) { const copy = res.clone(); caches.open(APP_CACHE).then(c => c.put(page, copy)); }
         return res;
-      }).catch(() => caches.match('./index.html'))
+      }).catch(async () => (await caches.match(page)) || caches.match('./index.html'))
     );
     return;
   }
