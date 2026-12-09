@@ -180,6 +180,7 @@ dl.kv dd small { color: var(--ink2); font-size: .74rem; }
 .btn.danger { color: var(--ng); }
 .saved { color: var(--ok); }
 .grid-wrap { overflow: auto; max-height: 520px; border: 1px solid var(--line); border-radius: var(--r); margin-top: 8px; }
+#grrGrid:empty { height: 286px; }
 table.grid { border-collapse: separate; border-spacing: 0; min-width: 0; font-size: .9rem; }
 table.grid th, table.grid td { padding: 0; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); }
 table.grid thead th { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 4px; vertical-align: top; }
@@ -323,7 +324,7 @@ h3.sec { font-size: .95rem; margin: 18px 0 6px; }
         <label class="field"><span class="lbl">公差幅（任意）</span><input type="number" id="grrTol" step="any" placeholder="例0.2"></label>
         <label class="field"><span class="lbl">工程の標準偏差（任意）</span><input type="number" id="grrSigP" step="any" placeholder="既知のときだけ"></label>
       </div>
-      <div class="names" id="grrNames"></div>
+      <div class="names" id="grrNames"><span class="lbl">測定者の名前</span><input type="text" data-i="0" value="A" aria-label="測定者1の名前"><input type="text" data-i="1" value="B" aria-label="測定者2の名前"><input type="text" data-i="2" value="C" aria-label="測定者3の名前"></div>
       <div class="tools">
         <span class="file-btn btn">Excel・CSVを読み込む<input type="file" id="grrFile" accept=".xlsx,.csv,.tsv,.txt"></span>
         <button class="btn" type="button" data-sample="grr">サンプルデータで試す</button>
@@ -339,20 +340,20 @@ h3.sec { font-size: .95rem; margin: 18px 0 6px; }
       <h2><span class="step">2</span>計算方法</h2>
       <div class="inline-opts">
         <span class="lbl">方式</span>
-        <div class="seg" id="grrMethod"><button type="button" data-v="anova">分散分析（ANOVA）法</button><button type="button" data-v="avgRange">平均・範囲法</button></div>
+        <div class="seg" id="grrMethod"><button type="button" data-v="anova" aria-pressed="true">分散分析（ANOVA）法</button><button type="button" data-v="avgRange" aria-pressed="false">平均・範囲法</button></div>
         <span class="lbl">判定の基準</span>
-        <div class="seg" id="grrBasis"><button type="button" data-v="tv">全変動（%TV）</button><button type="button" data-v="tol">公差（%公差）</button></div>
+        <div class="seg" id="grrBasis"><button type="button" data-v="tv" aria-pressed="true">全変動（%TV）</button><button type="button" data-v="tol" aria-pressed="false">公差（%公差）</button></div>
       </div>
       <div class="inline-opts" id="grrAnovaOpts">
         <label class="field"><span class="lbl">交互作用をプールする有意水準</span><input type="number" id="grrAlpha" step="0.01" min="0" max="1"></label>
         <label class="chk"><input type="checkbox" id="grrKeepIA">交互作用を常に残す</label>
       </div>
-      <div class="inline-opts" id="grrArOpts">
+      <div class="inline-opts" id="grrArOpts" hidden="">
         <label class="chk"><input type="checkbox" id="grrTableK">係数K1・K2・K3にマニュアルの表の値（4桁）を使う</label>
         <span class="hint">使わないときは数値積分で求めた値。結果の4桁目が変わることがあります</span>
       </div>
     </div>
-    <div class="box" id="grrOut"></div>
+    <div class="box" id="grrOut"><h2><span class="step">3</span>結果</h2><p class="empty">測定値を入力するか、「サンプルデータで試す」を押してください。</p></div>
   </section>
 
   <!-- ===== 偏り ===== -->
