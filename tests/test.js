@@ -174,6 +174,14 @@ throws('公差なし', () => M.type1([1, 2, 3], 1, 0));
   same('英語版：index.html の文に全部訳がある', built.missing, []);
   same('英語版：en/index.html が作り直されている', onDisk('en/index.html') === built.html, true);
   same('英語版：js/i18n-en.js が作り直されている', onDisk('js/i18n-en.js') === built.js, true);
+  {
+    let mfDisk = null;
+    try { mfDisk = onDisk('en/manifest.webmanifest'); } catch (e) { /* まだ無い */ }
+    same('英語版：en/manifest.webmanifest が作り直されている', mfDisk !== null && mfDisk === built.manifest, true);
+    const mf = JSON.parse(built.manifest || '{}');
+    same('英語版：manifest は英語（lang が en、名前と説明に日本語が無い）', [mf.lang, EN.JA.test(mf.name + mf.short_name + mf.description)], ['en', false]);
+    same('英語版：en/index.html は en/manifest.webmanifest を指す', built.html.includes('<link rel="manifest" href="manifest.webmanifest">'), true);
+  }
   same('英語版：en/index.html に日本語が残っていない（言語のリンクを除く）', visible(built.html).replace('>日本語</a>', '></a>').split('\n').filter(l => EN.JA.test(l)), []);
   same('英語版：解説を英語で埋め込む', built.html.includes('<h1>About measurement system analysis (MSA)</h1>'), true);
   const lits = scan();

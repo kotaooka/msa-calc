@@ -1,4 +1,4 @@
-const VERSION = 'v1.1.1';
+const VERSION = 'v1.1.2';
 const APP_CACHE = `msa-calc-${VERSION}`;
 const FONT_CACHE = 'msa-calc-fonts';
 
@@ -17,6 +17,7 @@ const ASSETS = [
   './js/xlsx.js',
   './js/charts.js',
   './manifest.webmanifest',
+  './en/manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',

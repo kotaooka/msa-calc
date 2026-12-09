@@ -29,7 +29,7 @@
 <meta name="apple-mobile-web-app-title" content="MSA">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@500&display=optional">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"測定システム解析","description":"ゲージR&R（平均範囲法・ANOVA）、偏り・直線性・安定性、Type-1（Cg・Cgk）、計数値のκ・有効性をブラウザだけで計算する","url":"https://kotaooka.github.io/msa-calc/","inLanguage":"ja","applicationCategory":"BusinessApplication","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"}}
 </script>
@@ -71,6 +71,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--f-ui); font-
 .wrap { max-width: 1120px; margin: 0 auto; padding-inline: 16px; padding-block: 0 56px; }
 
 header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+@media (max-width: 599px) { header.top { position: static; } }
 .top-in { max-width: 1120px; margin: 0 auto; padding-inline: 16px; padding-block: 12px 0; }
 .brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .brand h1 { font-size: 1.15rem; margin: 0; letter-spacing: .02em; }

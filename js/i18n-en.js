@@ -75,6 +75,7 @@ window.I18N_EN = {
   "グラフ": "Charts",
   "ゲージR&R": "Gage R&R",
   "ゲージR&R（GRR）": "Gage R&R (GRR)",
+  "ゲージR&R（平均範囲法・ANOVA）、偏り・直線性・安定性、Type-1（Cg・Cgk）、計数値の κ・有効性をブラウザだけで計算する": "Calculates gage R&R (average and range method, ANOVA), bias, linearity, stability, Type-1 (Cg, Cgk), and attribute agreement (kappa, effectiveness) in your browser",
   "ゲージR&R（平均範囲法・ANOVA）、偏り・直線性・安定性、Type-1（Cg・Cgk）、計数値のκ・有効性をブラウザだけで計算する": "Calculates gage R&R (average and range method, ANOVA), bias, linearity, stability, Type-1 (Cg, Cgk), and attribute agreement (kappa, effectiveness) in your browser",
   "サイズ2〜10のサブグループが{0}組しかないため群内変動を推定できません（2組以上必要）": "Only {0} subgroups of size 2 to 10, so the within-subgroup variation cannot be estimated (2 or more needed)",
   "サイズが2〜10でないサブグループ{0}組はσ(群内) の推定から除外しました": "{0} subgroups whose size is not 2 to 10 were excluded from the σ(within) estimate",
