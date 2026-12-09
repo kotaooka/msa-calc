@@ -181,6 +181,7 @@ dl.kv dd small { color: var(--ink2); font-size: .74rem; }
 .btn.danger { color: var(--ng); }
 .saved { color: var(--ok); }
 .grid-wrap { overflow: auto; max-height: 520px; border: 1px solid var(--line); border-radius: var(--r); margin-top: 8px; }
+#grrGrid:empty { height: 286px; }
 table.grid { border-collapse: separate; border-spacing: 0; min-width: 0; font-size: .9rem; }
 table.grid th, table.grid td { padding: 0; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); }
 table.grid thead th { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 4px; vertical-align: top; }
@@ -324,7 +325,7 @@ h3.sec { font-size: .95rem; margin: 18px 0 6px; }
         <label class="field"><span class="lbl">Tolerance (optional)</span><input type="number" id="grrTol" step="any" placeholder="e.g. 0.2"></label>
         <label class="field"><span class="lbl">Process standard deviation (optional)</span><input type="number" id="grrSigP" step="any" placeholder="Only if known"></label>
       </div>
-      <div class="names" id="grrNames"></div>
+      <div class="names" id="grrNames"><span class="lbl">Appraiser names</span><input type="text" data-i="0" value="A" aria-label="Name of appraiser 1"><input type="text" data-i="1" value="B" aria-label="Name of appraiser 2"><input type="text" data-i="2" value="C" aria-label="Name of appraiser 3"></div>
       <div class="tools">
         <span class="file-btn btn">Open Excel or CSV<input type="file" id="grrFile" accept=".xlsx,.csv,.tsv,.txt"></span>
         <button class="btn" type="button" data-sample="grr">Try sample data</button>
@@ -340,20 +341,20 @@ h3.sec { font-size: .95rem; margin: 18px 0 6px; }
       <h2><span class="step">2</span>Calculation</h2>
       <div class="inline-opts">
         <span class="lbl">Method</span>
-        <div class="seg" id="grrMethod"><button type="button" data-v="anova">ANOVA method</button><button type="button" data-v="avgRange">Average and range method</button></div>
+        <div class="seg" id="grrMethod"><button type="button" data-v="anova" aria-pressed="true">ANOVA method</button><button type="button" data-v="avgRange" aria-pressed="false">Average and range method</button></div>
         <span class="lbl">Judge against</span>
-        <div class="seg" id="grrBasis"><button type="button" data-v="tv">Total variation (%TV)</button><button type="button" data-v="tol">Tolerance (%Tolerance)</button></div>
+        <div class="seg" id="grrBasis"><button type="button" data-v="tv" aria-pressed="true">Total variation (%TV)</button><button type="button" data-v="tol" aria-pressed="false">Tolerance (%Tolerance)</button></div>
       </div>
       <div class="inline-opts" id="grrAnovaOpts">
         <label class="field"><span class="lbl">Significance level for pooling interaction</span><input type="number" id="grrAlpha" step="0.01" min="0" max="1"></label>
         <label class="chk"><input type="checkbox" id="grrKeepIA">Always keep interaction</label>
       </div>
-      <div class="inline-opts" id="grrArOpts">
+      <div class="inline-opts" id="grrArOpts" hidden="">
         <label class="chk"><input type="checkbox" id="grrTableK">Use the manual's table values (4 digits) for K1, K2, and K3</label>
         <span class="hint">Otherwise, values from numerical integration are used. The 4th digit of results may differ.</span>
       </div>
     </div>
-    <div class="box" id="grrOut"></div>
+    <div class="box" id="grrOut"><h2><span class="step">3</span>Results</h2><p class="empty">Enter measured values, or select Try sample data.</p></div>
   </section>
 
   <!-- ===== 偏り ===== -->

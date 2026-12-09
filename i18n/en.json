@@ -372,5 +372,9 @@
   "ZIPの中央ディレクトリが壊れています": "The ZIP central directory is damaged",
   "未対応の圧縮方式です（{0}）": "Unsupported compression method ({0})",
   "Excel（.xlsx）ファイルとして読み込めません（xl/workbook.xmlがありません）": "Cannot read this as an Excel (.xlsx) file (xl/workbook.xml is missing)",
-  "ワークシートが見つかりません": "No worksheet was found"
+  "ワークシートが見つかりません": "No worksheet was found",
+
+  "測定者1の名前": "Name of appraiser 1",
+  "測定者2の名前": "Name of appraiser 2",
+  "測定者3の名前": "Name of appraiser 3"
 }
