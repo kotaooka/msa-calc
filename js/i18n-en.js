@@ -332,7 +332,7 @@ window.I18N_EN = {
   "表示：ライト": "Theme: Light",
   "表示：自動": "Theme: Auto",
   "要因": "Source",
-  "解説": "Methods",
+  "解説": "Guide",
   "計数値": "Attribute",
   "計数値_有効性": "Attribute_effectiveness",
   "計算の途中": "Intermediate values",

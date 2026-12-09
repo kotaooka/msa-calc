@@ -79,7 +79,7 @@ Results as an Excel file, print or PDF, and charts as PNG.
 
 ## Calculation definitions
 
-The formulas and the standards and documents they are based on are in the Methods tab of the app (source: [docs/explanation.en.md](docs/explanation.en.md)).
+The formulas and the standards and documents they are based on are in the Guide tab of the app (source: [docs/explanation.en.md](docs/explanation.en.md)).
 
 ## Notes on use
 
