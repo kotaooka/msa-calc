@@ -82,7 +82,8 @@ function build(src = load()) {
   if (!html.includes('<link rel="manifest" href="../manifest.webmanifest">')) throw new Error('manifest のリンクが見つからない');
   html = html.replace('<link rel="manifest" href="../manifest.webmanifest">', '<link rel="manifest" href="manifest.webmanifest">');
   const mf = JSON.parse(src.manifest);
-  for (const k of ['name', 'short_name', 'description']) mf[k] = tr(mf[k]);
+  for (const k of ['name', 'description']) mf[k] = tr(mf[k]);
+  mf.short_name = 'MSA';
   Object.assign(mf, { lang: 'en', id: './', start_url: './', scope: './' });
   mf.icons = mf.icons.map(i => ({ ...i, src: '../' + i.src }));
   const manifest = JSON.stringify(mf, null, 2) + '\n';
