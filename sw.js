@@ -1,4 +1,4 @@
-const VERSION = 'v1.1.3';
+const VERSION = 'v1.1.4';
 const APP_CACHE = `msa-calc-${VERSION}`;
 const FONT_CACHE = 'msa-calc-fonts';
 
